@@ -14,15 +14,18 @@ import {
 } from '../bikeParts';
 import { getBebekFairingPbr, getTitaniumExhaustPbr } from '../materials/pbrMaterials';
 import type { MotorcycleBuildResult } from '../motorcycleModels';
+import {
+  bakeSdfGeometry,
+  sdEllipsoid,
+  sdRoundCone,
+  smin,
+  sSub,
+} from '../sdf/sdfMesher';
 
 /**
- * TASK 1A DEEP POLISH — Bebek Garuda Road Race (Satria FU Ayam Jago)
- * - Narrow, pointed V-shaped Ayam-Jago headlamp cowl with dark reflector bowl,
- *   curved diamond LED lens, amber turn-signal brow slits, and tinted flyscreen!
- * - True PBR metallic crimson flake + gold/white livery + Sobel panel lines!
- * - Carbon-weave chin belly-pan & muffler end-cap, drilled vented brake discs,
- *   exposed golden diamond trellis frame, finned alu/bronze engine, stitched seat,
- *   twin yellow piggyback coilovers, and treaded sport tires!
+ * TASK 1A (SDF HYBRID EDITION) — Bebek Garuda Road Race (Satria FU Ayam Jago)
+ * Combines smooth-blended SDF sculpted organic body shells (with baked 3D Cavity AO
+ * & analytic normals) + crisp precision mechanical parts (ZERO BoxGeometry!).
  */
 export function buildBebekBike(
   riderColorHex: string,
@@ -32,13 +35,17 @@ export function buildBebekBike(
   const paintMat = new THREE.MeshPhysicalMaterial({
     map: fairingPbr.map,
     normalMap: fairingPbr.normalMap,
-    normalScale: new THREE.Vector2(0.75, 0.75),
+    normalScale: new THREE.Vector2(0.85, 0.85),
     roughnessMap: fairingPbr.roughnessMap,
-    roughness: 0.28,
+    roughness: 0.24,
     metalness: 0.68,
-    clearcoat: 0.94,
-    clearcoatRoughness: 0.08,
+    clearcoat: 0.96,
+    clearcoatRoughness: 0.06,
+    vertexColors: true,
   });
+
+  const seatSdfMat = MAT.seat.clone();
+  seatSdfMat.vertexColors = true;
 
   const baseRimGlowHex = 0xfbbf24;
   const rimGlowMat = new THREE.MeshBasicMaterial({
@@ -69,7 +76,7 @@ export function buildBebekBike(
     elbowOutX: 0.16,
   };
 
-  // 1. Treaded low-profile sport wheels + gold Y-spoke rims + drilled brake discs + red Brembo calipers
+  // 1. Treaded sport wheels + gold Y-spoke rims + drilled discs + red Brembo calipers
   const rearWheel = buildSportWheel(wheelRadius, tireTube, MAT.gold, rimGlowMat, 5, false);
   rearWheel.position.set(0, wheelRadius, rearZ);
   modelGroup.add(rearWheel);
@@ -87,7 +94,6 @@ export function buildBebekBike(
   forkGroup.add(frontWheel);
   forkGroup.add(buildBrakeCaliper(MAT.caliperRed, wheelRadius * 0.98, tireTube * 0.92));
 
-  // Long Ayago USD gold forks + dark lower stanchions + sleek pointed front fender
   for (const sx of [-0.135, 0.135]) {
     forkGroup.add(
       buildCurvedTube(
@@ -109,14 +115,14 @@ export function buildBebekBike(
   }
   const fenderArc = new THREE.Mesh(
     new THREE.TorusGeometry(wheelRadius * 0.97, 0.062, 10, 18, Math.PI * 0.56),
-    paintMat,
+    MAT.carbon,
   );
   fenderArc.rotation.y = Math.PI / 2;
   fenderArc.rotation.x = -0.32;
   fenderArc.position.y = 0.02;
   forkGroup.add(fenderArc);
 
-  // 2. Cockpit + Narrow, Pointed V-Shaped Ayam-Jago Headlamp Cowl ("batok kepala")!
+  // 2. Cockpit + SDF Sculpted Narrow Ayam-Jago V-Batok with Carved Headlamp Recess!
   buildHandlebarCockpit(forkGroup, {
     gripLocalX: 0.34,
     gripLocalY: 0.72,
@@ -128,53 +134,114 @@ export function buildBebekBike(
     dashZ: -0.13,
   });
 
-  // Sleek narrow predatory Ayam-Jago V-batok shell (tucked close to forks!)
-  const cowlProfile = new THREE.Shape();
-  cowlProfile.moveTo(-0.15, 0.54);
-  cowlProfile.quadraticCurveTo(0.06, 0.5, 0.24, 0.56);
-  cowlProfile.quadraticCurveTo(0.16, 0.72, -0.01, 0.81);
-  cowlProfile.lineTo(-0.14, 0.75);
-  cowlProfile.closePath();
-  forkGroup.add(extrudeSideProfile(cowlProfile, 0.135, 0.022, 0.014, paintMat));
+  const batokGeo = bakeSdfGeometry('bebek_batok_sdf_v1', {
+    bounds: [-0.22, 0.44, -0.2, 0.22, 0.9, 0.28],
+    resolution: [22, 24, 24],
+    uvMode: 'side',
+    smoothPasses: 1,
+    aoRadius: 0.06,
+    sdf: (x, y, z) => {
+      const ax = Math.abs(x);
+      // Narrow pointed V-nose core
+      const crown = sdRoundCone(x, y, z, 0, 0.75, -0.09, 0, 0.61, 0.14, 0.092, 0.068);
+      const snout = sdRoundCone(x, y, z, 0, 0.61, 0.11, 0, 0.55, 0.21, 0.066, 0.032);
+      let d = smin(crown, snout, 0.065);
+      // Swept sculpted cheek shrouds flaring symmetrically
+      const cheek = sdRoundCone(ax, y, z, 0.045, 0.74, -0.04, 0.11, 0.58, 0.09, 0.046, 0.034);
+      d = smin(d, cheek, 0.048);
+      // Carve crisp headlamp pocket recess on front face!
+      const lampPocket = sdEllipsoid(x, y, z, 0, 0.625, 0.2, 0.068, 0.088, 0.075);
+      d = sSub(d, lampPocket, 0.022);
+      // Trim rear cleanly against fork triple-clamp
+      const rearCut = sdEllipsoid(x, y, z, 0, 0.65, -0.24, 0.2, 0.25, 0.11);
+      d = sSub(d, rearCut, 0.025);
+      return d;
+    },
+  });
+  forkGroup.add(new THREE.Mesh(batokGeo, paintMat));
 
-  // Angled sharp side cheek shrouds flanking headlamp
-  for (const sx of [-1, 1]) {
-    const cheek = new THREE.Mesh(new THREE.CapsuleGeometry(0.032, 0.16, 4, 8), MAT.carbon);
-    cheek.position.set(sx * 0.088, 0.64, 0.065);
-    cheek.rotation.x = -0.62;
-    cheek.rotation.z = sx * 0.24;
-    cheek.scale.set(0.48, 1.0, 1.15);
-    forkGroup.add(cheek);
-  }
-
-  // Dark recessed reflector bowl + curved diamond LED headlamp + amber turn-signal slits!
-  const bowl = new THREE.Mesh(new THREE.SphereGeometry(0.082, 12, 10), MAT.darkMetal);
-  bowl.scale.set(1.02, 1.24, 0.44);
-  bowl.position.set(0, 0.615, 0.155);
+  // Recessed diamond LED headlamp + amber brow turn-signals + smoked meter flyscreen
+  const bowl = new THREE.Mesh(new THREE.SphereGeometry(0.078, 12, 10), MAT.darkMetal);
+  bowl.scale.set(1.0, 1.24, 0.42);
+  bowl.position.set(0, 0.62, 0.145);
   forkGroup.add(bowl);
 
-  const diamondLamp = new THREE.Mesh(new THREE.OctahedronGeometry(0.068, 1), MAT.headLampGlow);
-  diamondLamp.scale.set(0.96, 1.25, 0.4);
-  diamondLamp.position.set(0, 0.615, 0.184);
+  const diamondLamp = new THREE.Mesh(new THREE.OctahedronGeometry(0.064, 1), MAT.headLampGlow);
+  diamondLamp.scale.set(0.96, 1.24, 0.4);
+  diamondLamp.position.set(0, 0.62, 0.172);
   forkGroup.add(diamondLamp);
 
   for (const sx of [-1, 1]) {
-    const blinker = new THREE.Mesh(new THREE.CapsuleGeometry(0.01, 0.048, 4, 6), amberTurnMat);
+    const blinker = new THREE.Mesh(new THREE.CapsuleGeometry(0.01, 0.046, 4, 6), amberTurnMat);
     blinker.rotation.z = Math.PI / 2 + sx * -0.46;
-    blinker.position.set(sx * 0.078, 0.7, 0.145);
+    blinker.position.set(sx * 0.084, 0.7, 0.135);
     forkGroup.add(blinker);
   }
 
-  // Smoked curved meter flyscreen
   const flyscreen = new THREE.Mesh(
-    new THREE.SphereGeometry(0.15, 14, 8, Math.PI * 0.22, Math.PI * 0.56, Math.PI * 0.16, Math.PI * 0.3),
+    new THREE.SphereGeometry(0.145, 14, 8, Math.PI * 0.22, Math.PI * 0.56, Math.PI * 0.16, Math.PI * 0.3),
     MAT.windscreenTint,
   );
   flyscreen.rotation.x = -0.42;
-  flyscreen.position.set(0, 0.78, 0.0);
+  flyscreen.position.set(0, 0.78, -0.01);
   forkGroup.add(flyscreen);
 
-  // 3. Exposed Golden Tubular Diamond Trellis Frame (criss-cross underbone bay!)
+  // 3. SDF Sculpted Seamless Main Body Shell (Spine + Side Shrouds + Arrow Tail + Carved Saddle Pocket!)
+  const bodyGeo = bakeSdfGeometry('bebek_body_sdf_v1', {
+    bounds: [-0.28, 0.4, -1.16, 0.28, 1.14, 0.56],
+    resolution: [26, 28, 52],
+    uvMode: 'side',
+    smoothPasses: 1,
+    aoRadius: 0.08,
+    sdf: (x, y, z) => {
+      const ax = Math.abs(x);
+      // Central underbone spine & sleek tapered tail rising sharply upward
+      const spine = sdRoundCone(x, y, z, 0, 0.76, 0.18, 0, 0.85, -0.35, 0.085, 0.105);
+      const tailMain = sdRoundCone(x, y, z, 0, 0.84, -0.3, 0, 1.03, -1.04, 0.125, 0.046);
+      let d = smin(spine, tailMain, 0.09);
+
+      // Swept symmetrical razor side fairings flanking the tail
+      const flank = sdRoundCone(ax, y, z, 0.1, 0.77, -0.14, 0.068, 0.99, -0.96, 0.068, 0.036);
+      d = smin(d, flank, 0.055);
+
+      // Forward-flaring Satria FU radiator side shrouds ("sayap samping")
+      const shroudUpper = sdRoundCone(ax, y, z, 0.115, 0.69, 0.16, 0.175, 0.73, 0.41, 0.046, 0.03);
+      const shroudLower = sdRoundCone(ax, y, z, 0.13, 0.51, 0.24, 0.175, 0.71, 0.4, 0.032, 0.036);
+      d = smin(d, smin(shroudUpper, shroudLower, 0.045), 0.06);
+
+      // Subtle under-tail sport diffuser notch
+      const tailNotch = sdEllipsoid(x, y, z, 0, 0.72, -0.78, 0.26, 0.16, 0.34);
+      d = sSub(d, tailNotch, 0.05);
+
+      // Carve clean saddle pocket so SDF racing seat nests flush inside!
+      const seatPocket = sdEllipsoid(x, y, z, 0, 0.92, -0.22, 0.105, 0.11, 0.36);
+      d = sSub(d, seatPocket, 0.035);
+
+      return d;
+    },
+  });
+  modelGroup.add(new THREE.Mesh(bodyGeo, paintMat));
+
+  // SDF Contoured Stepped Racing Saddle (stitched leather PBR + baked AO!)
+  const seatGeo = bakeSdfGeometry('bebek_seat_sdf_v1', {
+    bounds: [-0.17, 0.74, -0.76, 0.17, 1.04, 0.24],
+    resolution: [18, 16, 34],
+    uvMode: 'side',
+    smoothPasses: 1,
+    aoRadius: 0.05,
+    sdf: (x, y, z) => {
+      const riderPad = sdEllipsoid(x, y, z, 0, 0.85, -0.1, 0.115, 0.052, 0.26);
+      const pillion = sdRoundCone(x, y, z, 0, 0.89, -0.26, 0, 0.97, -0.64, 0.11, 0.088);
+      let d = smin(riderPad, pillion, 0.06);
+      // Slight sculpted seating dish
+      const dish = sdEllipsoid(x, y, z, 0, 0.935, -0.12, 0.085, 0.06, 0.16);
+      d = sSub(d, dish, 0.03);
+      return d;
+    },
+  });
+  modelGroup.add(new THREE.Mesh(seatGeo, seatSdfMat));
+
+  // 4. Precision Mechanical Parts: Exposed Gold Diamond Trellis + Engine + Carbon Belly
   for (const sx of [-0.125, 0.125]) {
     modelGroup.add(
       buildCurvedTube(
@@ -205,7 +272,6 @@ export function buildBebekBike(
     );
   }
 
-  // 4. PBR Finned Cast-Alu Engine + Bronze Clutch Cover + Radiator + Carbon Belly-Pan
   modelGroup.add(
     buildEngineCore({
       tiltX: 0.98,
@@ -218,6 +284,7 @@ export function buildBebekBike(
     }),
   );
 
+  // Sharp carbon-weave chin belly pan
   const belly = new THREE.Shape();
   belly.moveTo(-0.2, 0.26);
   belly.lineTo(0.24, 0.23);
@@ -226,34 +293,7 @@ export function buildBebekBike(
   belly.closePath();
   modelGroup.add(extrudeSideProfile(belly, 0.2, 0.02, 0.012, MAT.carbon));
 
-  // Small crimson front chin fairing fin accents over carbon belly
-  const chinWing = new THREE.Shape();
-  chinWing.moveTo(0.08, 0.33);
-  chinWing.lineTo(0.34, 0.41);
-  chinWing.lineTo(0.28, 0.5);
-  chinWing.lineTo(0.04, 0.4);
-  chinWing.closePath();
-  modelGroup.add(extrudeSideProfile(chinWing, 0.22, 0.016, 0.01, paintMat));
-
-  // 5. Sleek Arrow Side/Tail Fairing + Stitched Leather Racing Seat + Golden Grab Bar
-  const tailBody = new THREE.Shape();
-  tailBody.moveTo(-1.06, 1.03);
-  tailBody.quadraticCurveTo(-0.62, 0.91, -0.15, 0.74);
-  tailBody.quadraticCurveTo(0.1, 0.68, 0.24, 0.78);
-  tailBody.lineTo(0.08, 0.89);
-  tailBody.quadraticCurveTo(-0.34, 0.78, -0.94, 0.96);
-  tailBody.closePath();
-  modelGroup.add(extrudeSideProfile(tailBody, 0.22, 0.026, 0.016, paintMat));
-
-  const seatProfile = new THREE.Shape();
-  seatProfile.moveTo(-0.69, 0.91);
-  seatProfile.lineTo(-0.14, 0.79);
-  seatProfile.quadraticCurveTo(0.08, 0.78, 0.16, 0.85);
-  seatProfile.lineTo(-0.02, 0.88);
-  seatProfile.quadraticCurveTo(-0.34, 0.86, -0.66, 0.98);
-  seatProfile.closePath();
-  modelGroup.add(extrudeSideProfile(seatProfile, 0.21, 0.024, 0.012, MAT.seat));
-
+  // Golden rear tail grab rail
   modelGroup.add(
     buildCurvedTube(
       [
@@ -270,39 +310,21 @@ export function buildBebekBike(
     ),
   );
 
-  // Twin angled radiator side shrouds ("sayap samping Satria FU") with carbon louvers!
-  const shroudShape = new THREE.Shape();
-  shroudShape.moveTo(0.08, 0.54);
-  shroudShape.lineTo(0.42, 0.74);
-  shroudShape.lineTo(0.36, 0.56);
-  shroudShape.lineTo(0.16, 0.44);
-  shroudShape.closePath();
-  for (const sx of [-1, 1]) {
-    const shroud = extrudeSideProfile(shroudShape, 0.022, 0.012, 0.008, paintMat);
-    shroud.position.x = sx * 0.185;
-    shroud.rotation.y = sx * 0.12;
-    modelGroup.add(shroud);
-    const intake = new THREE.Mesh(new THREE.CapsuleGeometry(0.012, 0.13, 4, 6), MAT.carbon);
-    intake.position.set(sx * 0.205, 0.58, 0.26);
-    intake.rotation.x = 0.65;
-    modelGroup.add(intake);
-  }
-
-  // Sculpted Dual-Arm Aluminum Swingarm + Gold Chain Adjuster Blocks + Carbon Rear Tire Hugger!
+  // Dual-arm aluminum swingarm + gold chain-adjuster blocks + carbon rear tire hugger
   for (const sx of [-0.145, 0.145]) {
-    const arm = buildCurvedTube(
-      [
-        [sx * 0.9, 0.45, -0.22],
-        [sx, 0.43, -0.48],
-        [sx, wheelRadius, rearZ],
-      ],
-      0.024,
-      MAT.steel,
-      6,
-      6,
+    modelGroup.add(
+      buildCurvedTube(
+        [
+          [sx * 0.9, 0.45, -0.22],
+          [sx, 0.43, -0.48],
+          [sx, wheelRadius, rearZ],
+        ],
+        0.024,
+        MAT.steel,
+        6,
+        6,
+      ),
     );
-    modelGroup.add(arm);
-    // Machined gold chain-adjuster block at rear axle
     const adj = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.026, 8), MAT.goldBright);
     adj.rotation.z = Math.PI / 2;
     adj.position.set(sx * 1.06, wheelRadius, rearZ);
@@ -317,7 +339,7 @@ export function buildBebekBike(
   hugger.position.set(0, wheelRadius, rearZ);
   modelGroup.add(hugger);
 
-  // 6. Twin Yellow Piggyback Coilover Shocks + Golden Drive Chain + Heat-Blued Titanium Racing Exhaust
+  // 5. Twin Yellow Piggyback Coilovers + Gold Chain + Heat-Blued Titanium Racing Exhaust
   for (const sx of [-0.16, 0.16]) {
     modelGroup.add(
       buildCoiloverShock([sx, 0.79, -0.44], [sx, wheelRadius + 0.04, rearZ + 0.06], MAT.shockYellow, true),
@@ -351,7 +373,6 @@ export function buildBebekBike(
   can.position.set(-0.24, 0.61, -0.71);
   can.rotation.x = Math.PI / 2 - 0.56;
   modelGroup.add(can);
-  // 2 stainless mounting band clamps on titanium muffler canister
   for (const [cy, cz] of [
     [0.54, -0.6],
     [0.67, -0.8],

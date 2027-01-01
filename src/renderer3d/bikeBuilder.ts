@@ -5,7 +5,7 @@ import { MAT, roundedRectShape } from './bikeParts';
 import { buildMotorcycle } from './motorcycleModels';
 import { buildRiderForBike, type LimbRestTransforms } from './riderModels';
 import { createVolumetricConeMaterial } from './shaders';
-import { createNameTagTexture } from './textures';
+import { createNameTagTexture, createRadialGlowTexture } from './textures';
 
 export interface BikeRig3D {
   root: THREE.Group;
@@ -37,6 +37,8 @@ export interface BikeRig3D {
   shockwaveMat: THREE.MeshBasicMaterial;
   headlightCone: THREE.Mesh;
   headlightMat: THREE.ShaderMaterial;
+  underGlowMesh: THREE.Mesh;
+  underGlowMat: THREE.MeshBasicMaterial;
   blobShadow: THREE.Mesh;
   nameTagSprite: THREE.Sprite | null;
 }
@@ -107,6 +109,22 @@ export function createProceduralBikeRig(
   headlightCone.position.set(0, 0.76, 0.8);
   modelGroup.add(headlightCone);
 
+  // Under-Bike Neon/Fire Asphalt Ground Glow (Video 2 00:50 signature!)
+  const underGlowGeo = new THREE.PlaneGeometry(1.9, 2.8);
+  underGlowGeo.rotateX(-Math.PI / 2);
+  const underGlowMat = new THREE.MeshBasicMaterial({
+    map: createRadialGlowTexture(),
+    color: new THREE.Color(moto.baseRimGlowHex).multiplyScalar(1.15),
+    transparent: true,
+    opacity: 0.34,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    toneMapped: false,
+  });
+  const underGlowMesh = new THREE.Mesh(underGlowGeo, underGlowMat);
+  underGlowMesh.position.y = 0.032;
+  root.add(underGlowMesh);
+
   // Soft Ground Blob Shadow
   const shadowGeo = new THREE.CircleGeometry(1.18, 22);
   shadowGeo.rotateX(-Math.PI / 2);
@@ -164,6 +182,8 @@ export function createProceduralBikeRig(
     shockwaveMat,
     headlightCone,
     headlightMat,
+    underGlowMesh,
+    underGlowMat,
     blobShadow,
     nameTagSprite,
   };
@@ -248,6 +268,8 @@ export function updateBikeRigAnimation(
     const nosHex = tier === 3 ? 0xe879f9 : tier === 2 ? 0xfb923c : 0x22d3ee;
     rig.flameMat.color.setHex(nosHex).multiplyScalar(2.5);
     rig.rimGlowMat.color.setHex(nosHex).multiplyScalar(2.1);
+    rig.underGlowMat.color.setHex(nosHex).multiplyScalar(1.45);
+    rig.underGlowMat.opacity = Math.max(0.28, (0.48 + tier * 0.14) * (1 - r.y * 0.08));
     rig.flameLeft.scale.set(0.92, 0.92, len);
     rig.flameRight.scale.set(0.92, 0.92, len);
 
@@ -259,8 +281,10 @@ export function updateBikeRigAnimation(
       rig.shockwaveMat.opacity = 0;
     }
   } else {
-    // Always restore the bike's signature base rim color when NOS turns off!
+    // Always restore the bike's signature base rim & under-bike glow color when NOS turns off!
     rig.rimGlowMat.color.setHex(rig.baseRimGlowHex).multiplyScalar(2.1);
+    rig.underGlowMat.color.setHex(rig.baseRimGlowHex).multiplyScalar(1.1);
+    rig.underGlowMat.opacity = (isNight ? 0.34 : 0.14) * Math.max(0.25, 1 - r.y * 0.12);
     rig.flameLeft.scale.setScalar(0.001);
     rig.flameRight.scale.setScalar(0.001);
     rig.shockwaveMat.opacity = 0;

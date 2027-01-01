@@ -1168,3 +1168,25 @@ export function createAwningStripeTexture(): THREE.CanvasTexture {
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
+
+let cachedRadialGlowTex: THREE.CanvasTexture | null = null;
+
+/**
+ * Shared soft radial glow sprite texture for under-bike asphalt neon/fire glow!
+ */
+export function createRadialGlowTexture(): THREE.CanvasTexture {
+  if (cachedRadialGlowTex) return cachedRadialGlowTex;
+  const [c, ctx] = makeCanvas(128, 128);
+  const g = ctx.createRadialGradient(64, 64, 4, 64, 64, 62);
+  g.addColorStop(0.0, 'rgba(255,255,255,0.95)');
+  g.addColorStop(0.35, 'rgba(255,255,255,0.52)');
+  g.addColorStop(0.7, 'rgba(255,255,255,0.14)');
+  g.addColorStop(1.0, 'rgba(255,255,255,0.0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 128, 128);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.userData['shared'] = true;
+  cachedRadialGlowTex = tex;
+  return tex;
+}

@@ -1,20 +1,28 @@
 import * as THREE from 'three';
-import { buildAthleticTorsoGeo, MAT, type BikeAnchors } from '../bikeParts';
+import { MAT, type BikeAnchors } from '../bikeParts';
 import {
   getBebekHelmetPbr,
   getBebekWearpackPbr,
   getRacingLeatherLimbPbr,
 } from '../materials/pbrMaterials';
+import {
+  bakeSdfGeometry,
+  sdCapsule,
+  sdEllipsoid,
+  sdRoundCone,
+  sdSphere,
+  smin,
+  sSub,
+} from '../sdf/sdfMesher';
 import { buildIKLimb, captureRestTransforms, type RiderRigParts } from './riderShared';
 
 /**
- * TASK 1A DEEP POLISH — Rider 3: Joki Road Race (Bebek Garuda)
- * - 512x512 True PBR Leather Wearpack (V-chevron front, "01" back graphic, accordion stretch,
- *   perforated chest vents, leather pebble grain & stitch-seam Sobel normalMap!).
- * - 512x512 True PBR Aero Racing Helmet + rubber eyeport gasket + glossy dark iridium visor
- *   with thin sleek warm-amber HDR accent strip (NO chunky yellow bar!) + blended aero spoiler.
- * - Carbon-weave shoulder/elbow/knee armor, blended speed hump, matching PBR leather limbs,
- *   and tall crimson/black/white armored racing boots locked to footpegs via 2-bone IK!
+ * TASK 1A (SDF HYBRID EDITION) — Rider 3: Joki Road Race
+ * - Seamless SDF-sculpted aerodynamic MotoGP helmet (cranial shell + chin-bar wedge
+ *   + blended rear spoiler + carved visor eyeport recess & brow vents via sSub!).
+ * - Seamless SDF-sculpted athletic V-tapered wearpack torso (pectorals + deltoids
+ *   + blended back speed hump "punuk balap" + racing collar + baked 3D Cavity AO!).
+ * - 2-Bone IK articulated PBR leather limbs so hands grip bars & boots lock onto footpegs!
  */
 export function buildBebekRider(anchors: BikeAnchors): RiderRigParts {
   const riderGroup = new THREE.Group();
@@ -29,8 +37,9 @@ export function buildBebekRider(anchors: BikeAnchors): RiderRigParts {
     normalMap: suitPbr.normalMap,
     normalScale: new THREE.Vector2(1.0, 1.0),
     roughnessMap: suitPbr.roughnessMap,
-    roughness: 0.48,
+    roughness: 0.46,
     metalness: 0.14,
+    vertexColors: true,
   });
   const armMat = new THREE.MeshStandardMaterial({
     map: armPbr.map,
@@ -62,65 +71,80 @@ export function buildBebekRider(anchors: BikeAnchors): RiderRigParts {
   pelvis.position.set(seatV.x, seatV.y + 0.08, seatV.z);
   riderGroup.add(pelvis);
 
-  // V-Tapered Athletic Torso with centered front/back UVs (phiStart = -PI/2!)
+  // Seamless SDF Sculpted Athletic V-Tapered Torso + Blended Speed Hump + Shoulder Deltoids!
   const torsoGroup = new THREE.Group();
   torsoGroup.position.set(seatV.x, seatV.y + 0.12, seatV.z + 0.02);
   torsoGroup.rotation.x = anchors.torsoLean;
   riderGroup.add(torsoGroup);
 
-  const chest = new THREE.Mesh(buildAthleticTorsoGeo(), suitMat);
-  torsoGroup.add(chest);
+  const torsoGeo = bakeSdfGeometry('bebek_torso_sdf_v1', {
+    bounds: [-0.3, -0.02, -0.28, 0.3, 0.58, 0.24],
+    resolution: [26, 32, 24],
+    uvMode: 'cylindrical',
+    smoothPasses: 1,
+    aoRadius: 0.065,
+    sdf: (x, y, z) => {
+      const ax = Math.abs(x);
+      // Tapered athletic waist -> broad chest
+      const waist = sdEllipsoid(x, y, z, 0, 0.11, 0.0, 0.142, 0.14, 0.105);
+      const ribcage = sdEllipsoid(x, y, z, 0, 0.28, 0.008, 0.172, 0.14, 0.122);
+      const chest = sdEllipsoid(x, y, z, 0, 0.4, 0.018, 0.195, 0.115, 0.128);
+      let d = smin(smin(waist, ribcage, 0.07), chest, 0.065);
 
-  // High racing collar + neck gaiter
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.084, 0.13, 12), neckSuitMat);
+      // Subtle sculpted pectoral muscles on front (+Z)
+      const pec = sdEllipsoid(ax, y, z, 0.075, 0.37, 0.09, 0.078, 0.065, 0.048);
+      d = smin(d, pec, 0.035);
+
+      // Broad shoulder deltoids smoothly blended into chest
+      const shoulder = sdSphere(ax, y, z, 0.195, 0.44, 0.002, 0.088);
+      d = smin(d, shoulder, 0.055);
+
+      // Blended aerodynamic racing speed hump ("punuk balap") down upper spine (-Z)!
+      const hump = sdRoundCone(x, y, z, 0, 0.49, -0.08, 0, 0.22, -0.135, 0.095, 0.052);
+      d = smin(d, hump, 0.055);
+
+      // High fitted collar rim
+      const collar = sdCapsule(x, y, z, 0, 0.49, 0.01, 0, 0.54, 0.012, 0.084);
+      d = smin(d, collar, 0.038);
+
+      return d;
+    },
+  });
+  torsoGroup.add(new THREE.Mesh(torsoGeo, suitMat));
+
+  // Neck gaiter + waist leather belt/buckle + carbon shoulder armor caps
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.08, 0.13, 12), neckSuitMat);
   neck.position.set(0, 0.56, 0.015);
   torsoGroup.add(neck);
-  const collarRing = new THREE.Mesh(new THREE.TorusGeometry(0.095, 0.022, 6, 16), MAT.carbon);
-  collarRing.rotation.x = Math.PI / 2 + 0.12;
-  collarRing.position.set(0, 0.52, 0.01);
-  torsoGroup.add(collarRing);
 
-  // Sculpted 3D chest armor pad contour & waist leather belt + buckle
-  const chestPad = new THREE.Mesh(new THREE.SphereGeometry(0.145, 14, 10), suitMat);
-  chestPad.scale.set(1.18, 0.78, 0.34);
-  chestPad.position.set(0, 0.34, 0.125);
-  torsoGroup.add(chestPad);
-
-  const belt = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.022, 6, 18), MAT.tire);
+  const belt = new THREE.Mesh(new THREE.TorusGeometry(0.142, 0.02, 6, 18), MAT.tire);
   belt.rotation.x = Math.PI / 2;
-  belt.scale.set(1.08, 0.74, 1.0);
+  belt.scale.set(1.06, 0.78, 1.0);
   belt.position.set(0, 0.08, 0.0);
   torsoGroup.add(belt);
-  const beltBuckle = new THREE.Mesh(new THREE.CapsuleGeometry(0.018, 0.038, 4, 6), MAT.chrome);
+  const beltBuckle = new THREE.Mesh(new THREE.CapsuleGeometry(0.016, 0.036, 4, 6), MAT.chrome);
   beltBuckle.rotation.z = Math.PI / 2;
-  beltBuckle.position.set(0, 0.08, 0.112);
+  beltBuckle.position.set(0, 0.08, 0.118);
   torsoGroup.add(beltBuckle);
 
-  // Carbon-weave shoulder armor caps + blended aerodynamic speed hump ("punuk balap")
   for (const sx of [-1, 1]) {
-    const armor = new THREE.Mesh(new THREE.SphereGeometry(0.084, 12, 10), MAT.carbon);
-    armor.scale.set(0.95, 0.65, 1.15);
-    armor.position.set(sx * 0.2, 0.45, 0.0);
+    const armor = new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 10), MAT.carbon);
+    armor.scale.set(0.92, 0.58, 1.08);
+    armor.position.set(sx * 0.21, 0.465, 0.004);
     torsoGroup.add(armor);
   }
-  const hump = new THREE.Mesh(new THREE.CapsuleGeometry(0.096, 0.19, 8, 12), bootRedMat);
-  hump.scale.set(0.94, 1.0, 0.62);
-  hump.position.set(0, 0.38, -0.145);
-  torsoGroup.add(hump);
-  const humpStripe = new THREE.Mesh(new THREE.CapsuleGeometry(0.022, 0.16, 4, 8), MAT.goldBright);
-  humpStripe.position.set(0, 0.38, -0.2);
-  torsoGroup.add(humpStripe);
 
-  // PBR Aero Racing Helmet + Rubber Gasket + Glossy Dark Iridium Visor + Thin Amber HDR Edge!
+  // Seamless SDF Sculpted Aero MotoGP Helmet (cranial shell + chin wedge + spoiler + eyeport sSub!)
   const helmetMat = new THREE.MeshPhysicalMaterial({
     map: helmetPbr.map,
     normalMap: helmetPbr.normalMap,
-    normalScale: new THREE.Vector2(0.7, 0.7),
+    normalScale: new THREE.Vector2(0.75, 0.75),
     roughnessMap: helmetPbr.roughnessMap,
-    roughness: 0.22,
+    roughness: 0.2,
     metalness: 0.38,
     clearcoat: 0.96,
-    clearcoatRoughness: 0.06,
+    clearcoatRoughness: 0.05,
+    vertexColors: true,
   });
 
   const helmetGroup = new THREE.Group();
@@ -128,92 +152,86 @@ export function buildBebekRider(anchors: BikeAnchors): RiderRigParts {
   helmetGroup.rotation.x = -anchors.torsoLean * 0.72;
   torsoGroup.add(helmetGroup);
 
-  const shell = new THREE.Mesh(new THREE.SphereGeometry(0.195, 24, 18), helmetMat);
-  shell.scale.set(0.94, 1.0, 1.07);
-  helmetGroup.add(shell);
+  const helmetGeo = bakeSdfGeometry('bebek_helmet_sdf_v1', {
+    bounds: [-0.24, -0.22, -0.34, 0.24, 0.26, 0.3],
+    resolution: [28, 28, 32],
+    uvMode: 'spherical',
+    smoothPasses: 1,
+    aoRadius: 0.055,
+    sdf: (x, y, z) => {
+      const ax = Math.abs(x);
+      // Cranial oval shell
+      const dome = sdEllipsoid(x, y, z, 0, 0.015, -0.01, 0.178, 0.188, 0.205);
+      // Aggressive protruding pointed MotoGP chin-bar!
+      const chin = sdRoundCone(x, y, z, 0, -0.085, 0.08, 0, -0.092, 0.222, 0.092, 0.044);
+      let d = smin(dome, chin, 0.068);
+      // Cheek / jaw flare lines
+      const jaw = sdRoundCone(ax, y, z, 0.098, -0.03, -0.02, 0.062, -0.082, 0.16, 0.068, 0.046);
+      d = smin(d, jaw, 0.045);
+      // Seamless blended aerodynamic rear spoiler wing (-Z)!
+      const wing = sdRoundCone(x, y, z, 0, 0.085, -0.1, 0, 0.135, -0.285, 0.082, 0.028);
+      const wingSide = sdRoundCone(ax, y, z, 0.07, 0.095, -0.13, 0.095, 0.13, -0.255, 0.032, 0.018);
+      d = smin(d, smin(wing, wingSide, 0.035), 0.048);
 
-  // Sculpted lower rubber gasket rim around base of helmet
-  const baseTrim = new THREE.Mesh(new THREE.TorusGeometry(0.172, 0.014, 6, 22), MAT.tire);
-  baseTrim.rotation.x = Math.PI / 2;
-  baseTrim.scale.set(0.96, 1.06, 1.0);
-  baseTrim.position.set(0, -0.125, -0.005);
-  helmetGroup.add(baseTrim);
+      // Carve recessed visor eyeport cavity cleanly on front face (+Z)!
+      const eyeport = sdEllipsoid(x, y, z, 0, 0.025, 0.22, 0.155, 0.082, 0.125);
+      d = sSub(d, eyeport, 0.018);
 
-  // Sculpted rubber eyeport frame behind dark iridium visor
-  const gasket = new THREE.Mesh(
-    new THREE.SphereGeometry(0.201, 20, 12, Math.PI * 0.15, Math.PI * 0.7, Math.PI * 0.28, Math.PI * 0.34),
-    MAT.tire,
-  );
-  gasket.scale.set(0.955, 1.0, 1.095);
-  helmetGroup.add(gasket);
+      // Carve subtle top aero intake brow vents
+      const vent = sdEllipsoid(ax, y, z, 0.055, 0.165, 0.12, 0.026, 0.018, 0.055);
+      d = sSub(d, vent, 0.01);
 
-  // Glossy curved dark iridium visor (realistic metallic reflection — NOT flat block!)
+      return d;
+    },
+  });
+  helmetGroup.add(new THREE.Mesh(helmetGeo, helmetMat));
+
+  // Glossy curved dark iridium visor seated inside the carved SDF eyeport recess!
   const iridiumVisorMat = new THREE.MeshPhysicalMaterial({
     color: 0x0f172a,
-    roughness: 0.07,
-    metalness: 0.78,
+    roughness: 0.06,
+    metalness: 0.82,
     clearcoat: 1.0,
-    clearcoatRoughness: 0.04,
+    clearcoatRoughness: 0.03,
   });
   const darkVisor = new THREE.Mesh(
-    new THREE.SphereGeometry(0.205, 20, 12, Math.PI * 0.17, Math.PI * 0.66, Math.PI * 0.30, Math.PI * 0.29),
+    new THREE.SphereGeometry(0.194, 20, 12, Math.PI * 0.18, Math.PI * 0.64, Math.PI * 0.31, Math.PI * 0.28),
     iridiumVisorMat,
   );
-  darkVisor.scale.set(0.96, 1.0, 1.11);
+  darkVisor.scale.set(0.95, 0.96, 1.08);
+  darkVisor.position.set(0, 0.012, 0.008);
   helmetGroup.add(darkVisor);
 
-  // Thin sleek warm-amber HDR visor rim glint (replaces chunky flat yellow bar!)
+  // Thin sleek warm-amber HDR visor rim glint
   const visorGlowMat = new THREE.MeshBasicMaterial({
     color: new THREE.Color(0xfbbf24).multiplyScalar(1.85),
     toneMapped: false,
   });
   const glint = new THREE.Mesh(
-    new THREE.SphereGeometry(0.208, 18, 6, Math.PI * 0.24, Math.PI * 0.52, Math.PI * 0.335, Math.PI * 0.022),
+    new THREE.SphereGeometry(0.198, 18, 6, Math.PI * 0.24, Math.PI * 0.52, Math.PI * 0.345, Math.PI * 0.022),
     visorGlowMat,
   );
-  glint.scale.set(0.96, 1.0, 1.118);
+  glint.scale.set(0.95, 0.96, 1.09);
+  glint.position.set(0, 0.012, 0.01);
   helmetGroup.add(glint);
 
-  // Side visor pivot discs
+  // Side visor pivot discs + chin intake grill + spoiler gold lip
   for (const sx of [-1, 1]) {
-    const pivot = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.018, 10), MAT.carbon);
+    const pivot = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.016, 10), MAT.carbon);
     pivot.rotation.z = Math.PI / 2;
-    pivot.position.set(sx * 0.184, 0.015, 0.05);
+    pivot.position.set(sx * 0.172, 0.018, 0.048);
     helmetGroup.add(pivot);
   }
-
-  // Aerodynamic pointed MotoGP lower chin-guard wedge + side jaw vents (breaks round-ball look!)
-  const chinWedge = new THREE.Mesh(new THREE.ConeGeometry(0.112, 0.15, 8), helmetMat);
-  chinWedge.rotation.x = Math.PI / 2 + 0.18;
-  chinWedge.scale.set(1.12, 0.76, 1.0);
-  chinWedge.position.set(0, -0.075, 0.155);
-  helmetGroup.add(chinWedge);
-
-  for (const sx of [-1, 1]) {
-    const jawVent = new THREE.Mesh(new THREE.CapsuleGeometry(0.011, 0.042, 4, 6), MAT.carbon);
-    jawVent.rotation.x = Math.PI / 2;
-    jawVent.position.set(sx * 0.095, -0.075, 0.178);
-    helmetGroup.add(jawVent);
-  }
-
-  // Chin intake vent
-  const chinVent = new THREE.Mesh(new THREE.CapsuleGeometry(0.016, 0.075, 4, 8), MAT.darkMetal);
+  const chinVent = new THREE.Mesh(new THREE.CapsuleGeometry(0.014, 0.068, 4, 8), MAT.darkMetal);
   chinVent.rotation.z = Math.PI / 2;
-  chinVent.position.set(0, -0.092, 0.218);
+  chinVent.position.set(0, -0.095, 0.236);
   helmetGroup.add(chinVent);
-
-  // Flush blended aerodynamic rear spoiler + gold lip accent
-  const spoiler = new THREE.Mesh(new THREE.SphereGeometry(0.118, 14, 10), bootRedMat);
-  spoiler.scale.set(0.84, 0.28, 1.28);
-  spoiler.position.set(0, 0.105, -0.13);
-  spoiler.rotation.x = 0.24;
-  helmetGroup.add(spoiler);
-  const spoilerTrim = new THREE.Mesh(new THREE.CapsuleGeometry(0.01, 0.11, 4, 8), MAT.goldBright);
+  const spoilerTrim = new THREE.Mesh(new THREE.CapsuleGeometry(0.009, 0.1, 4, 8), MAT.goldBright);
   spoilerTrim.rotation.z = Math.PI / 2;
-  spoilerTrim.position.set(0, 0.125, -0.255);
+  spoilerTrim.position.set(0, 0.135, -0.285);
   helmetGroup.add(spoilerTrim);
 
-  // Analytic 2-Bone IK Arms (PBR leather sleeves + carbon elbow armor + racing gauntlets)
+  // Analytic 2-Bone IK Arms (PBR leather sleeves + carbon elbow/forearm armor + gauntlets)
   torsoGroup.updateMatrix();
   const invTorso = new THREE.Matrix4().copy(torsoGroup.matrix).invert();
   const leftGripLocal = new THREE.Vector3(...anchors.leftGripPos).applyMatrix4(invTorso);
@@ -273,6 +291,15 @@ export function buildBebekRider(anchors: BikeAnchors): RiderRigParts {
     endDecorator: buildGauntlet(),
   });
   torsoGroup.add(rightArmIK.upperGroup);
+
+  const addForearmGuard = (elbow: THREE.Group, side: 1 | -1) => {
+    const guard = new THREE.Mesh(new THREE.CapsuleGeometry(0.022, 0.11, 4, 6), MAT.carbon);
+    guard.position.set(side * 0.046, -0.04, 0.04);
+    guard.rotation.x = 0.65;
+    elbow.add(guard);
+  };
+  addForearmGuard(leftArmIK.lowerGroup, 1);
+  addForearmGuard(rightArmIK.lowerGroup, -1);
 
   // Analytic 2-Bone IK Legs (PBR leather thighs + knee sliders + tall armored racing boots!)
   const buildRacingBoot = (side: 1 | -1) => (tip: THREE.Vector3) => {
@@ -343,16 +370,6 @@ export function buildBebekRider(anchors: BikeAnchors): RiderRigParts {
     kneeSliderSide: -1,
   });
   riderGroup.add(rightLegIK.upperGroup);
-
-  // Carbon forearm guard on outer sleeve near elbow
-  const addForearmGuard = (elbow: THREE.Group, side: 1 | -1) => {
-    const guard = new THREE.Mesh(new THREE.CapsuleGeometry(0.022, 0.11, 4, 6), MAT.carbon);
-    guard.position.set(side * 0.046, -0.04, 0.04);
-    guard.rotation.x = 0.65;
-    elbow.add(guard);
-  };
-  addForearmGuard(leftArmIK.lowerGroup, 1);
-  addForearmGuard(rightArmIK.lowerGroup, -1);
 
   return {
     riderGroup,

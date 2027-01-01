@@ -16,6 +16,7 @@ import { createSkyDomeTexture } from './textures';
 
 export type GaragePose = 'idle' | 'nos' | 'punch' | 'kick' | 'finish';
 export type GarageCameraPreset = 'hero34' | 'chaseBack' | 'sideProfile';
+export type GarageRenderMode = 'pbr' | 'clay' | 'wire';
 
 export interface GarageTurntableController {
   setBike: (bike: BikeType) => void;
@@ -23,6 +24,7 @@ export interface GarageTurntableController {
   setPose: (pose: GaragePose) => void;
   setAutoRotate: (enabled: boolean) => void;
   setRiderVisible: (visible: boolean) => void;
+  setRenderMode: (mode: GarageRenderMode) => void;
   setCameraPreset: (preset: GarageCameraPreset) => void;
   getTriangleCount: () => number;
   resize: () => void;
@@ -176,12 +178,24 @@ function disposeObjectTree(obj: THREE.Object3D): void {
 
   obj.traverse((node) => {
     if (node instanceof THREE.Mesh || node instanceof THREE.Sprite) {
-      if (node instanceof THREE.Mesh && node.geometry && !disposedGeos.has(node.geometry)) {
+      if (
+        node instanceof THREE.Mesh &&
+        node.geometry &&
+        !node.geometry.userData['shared'] &&
+        !disposedGeos.has(node.geometry)
+      ) {
         disposedGeos.add(node.geometry);
         node.geometry.dispose();
       }
-      const mats = Array.isArray(node.material) ? node.material : [node.material];
-      for (const m of mats) {
+      const origMat = node.userData['origMat'] as THREE.Material | THREE.Material[] | undefined;
+      const matsToCheck = origMat
+        ? Array.isArray(origMat)
+          ? origMat
+          : [origMat]
+        : Array.isArray(node.material)
+          ? node.material
+          : [node.material];
+      for (const m of matsToCheck) {
         if (!m || disposedMats.has(m)) continue;
         disposedMats.add(m);
         for (const val of Object.values(m)) {
@@ -359,10 +373,34 @@ export function createGarageTurntable(
   outerGlow.position.y = 0.024;
   scene.add(outerGlow);
 
+  // Shared inspection mode materials (TikTok Reference Workflow: CLAY 00:46 & WIRE 00:18!)
+  const clayAoMat = new THREE.MeshStandardMaterial({
+    color: 0xd8dde6,
+    roughness: 0.62,
+    metalness: 0.06,
+    vertexColors: true,
+  });
+  const clayPlainMat = new THREE.MeshStandardMaterial({
+    color: 0xd8dde6,
+    roughness: 0.62,
+    metalness: 0.06,
+  });
+  const wireMat = new THREE.MeshBasicMaterial({
+    color: new THREE.Color(0x22d3ee).multiplyScalar(1.25),
+    wireframe: true,
+    transparent: true,
+    opacity: 0.85,
+    toneMapped: false,
+  });
+  clayAoMat.userData['shared'] = true;
+  clayPlainMat.userData['shared'] = true;
+  wireMat.userData['shared'] = true;
+
   // State
   let currentBike: BikeType = initialBike;
   let currentTheme: TimeThemeId = initialTheme;
   let currentPose: GaragePose = 'idle';
+  let currentRenderMode: GarageRenderMode = 'pbr';
   let riderVisible = true;
   let poseTimer = 0;
   let activeRig: BikeRig3D | null = null;
@@ -440,6 +478,32 @@ export function createGarageTurntable(
     }
   };
 
+  const applyRenderMode = (mode: GarageRenderMode) => {
+    currentRenderMode = mode;
+    if (!activeRig) return;
+    activeRig.modelGroup.traverse((node) => {
+      if (!(node instanceof THREE.Mesh)) return;
+      const isEffect =
+        node === activeRig!.headlightCone ||
+        node === activeRig!.flameLeft ||
+        node === activeRig!.flameRight ||
+        node === activeRig!.shockwaveRing;
+      if (isEffect) return;
+
+      if (!node.userData['origMat']) {
+        node.userData['origMat'] = node.material;
+      }
+      if (mode === 'pbr') {
+        node.material = node.userData['origMat'] as THREE.Material | THREE.Material[];
+      } else if (mode === 'clay') {
+        const hasColor = Boolean(node.geometry.getAttribute('color'));
+        node.material = hasColor ? clayAoMat : clayPlainMat;
+      } else {
+        node.material = wireMat;
+      }
+    });
+  };
+
   const mountBike = (bike: BikeType) => {
     currentBike = bike;
     if (activeRig) {
@@ -452,11 +516,16 @@ export function createGarageTurntable(
     rig.root.position.set(0, PEDESTAL_TOP_Y, 0);
     // Use real PCFSoftShadowMap studio shadow instead of flat blob shadow!
     rig.blobShadow.visible = false;
+    rig.underGlowMesh.position.y = 0.015;
     rig.modelGroup.traverse((node) => {
       if (node instanceof THREE.Mesh) {
         const mat = Array.isArray(node.material) ? node.material[0] : node.material;
         const isTransparent = Boolean(mat && 'transparent' in mat && mat.transparent);
-        const isCone = node === rig.headlightCone || node === rig.flameLeft || node === rig.flameRight || node === rig.shockwaveRing;
+        const isCone =
+          node === rig.headlightCone ||
+          node === rig.flameLeft ||
+          node === rig.flameRight ||
+          node === rig.shockwaveRing;
         if (!isTransparent && !isCone) {
           node.castShadow = true;
           node.receiveShadow = true;
@@ -467,6 +536,9 @@ export function createGarageTurntable(
     scene.add(rig.root);
     activeRig = rig;
     synthetic = makeSyntheticRacer(bike);
+    if (currentRenderMode !== 'pbr') {
+      applyRenderMode(currentRenderMode);
+    }
     refreshTris();
   };
 
@@ -576,6 +648,7 @@ export function createGarageTurntable(
         refreshTris();
       }
     },
+    setRenderMode: applyRenderMode,
     setCameraPreset,
     getTriangleCount: () => activeTris,
     resize,
@@ -599,6 +672,9 @@ export function createGarageTurntable(
       innerRingMat.dispose();
       outerGlowGeo.dispose();
       outerGlowMat.dispose();
+      clayAoMat.dispose();
+      clayPlainMat.dispose();
+      wireMat.dispose();
       renderer.dispose();
     },
   };

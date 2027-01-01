@@ -3,6 +3,7 @@ import {
   createGarageTurntable,
   type GarageCameraPreset,
   type GaragePose,
+  type GarageRenderMode,
   type GarageTurntableController,
 } from '../renderer3d/garageScene';
 import { BIKE_SPECS } from '../shared/physics3d';
@@ -42,6 +43,12 @@ const CAMERA_PRESETS: { id: GarageCameraPreset; label: string }[] = [
   { id: 'sideProfile', label: 'Samping' },
 ];
 
+const RENDER_MODES: { id: GarageRenderMode; label: string }[] = [
+  { id: 'pbr', label: 'PBR' },
+  { id: 'clay', label: 'CLAY' },
+  { id: 'wire', label: 'WIRE' },
+];
+
 const THEME_LABEL: Record<TimeThemeId, string> = {
   malam: 'Malam',
   senja: 'Senja',
@@ -70,6 +77,7 @@ export function GaragePreview3D({
   const [preset, setPreset] = useState<GarageCameraPreset>('hero34');
   const [autoRotate, setAutoRotate] = useState(true);
   const [riderVisible, setRiderVisible] = useState(true);
+  const [renderMode, setRenderMode] = useState<GarageRenderMode>('pbr');
   const [tris, setTris] = useState(0);
 
   useEffect(() => {
@@ -112,6 +120,10 @@ export function GaragePreview3D({
   useEffect(() => {
     controllerRef.current?.setRiderVisible(riderVisible);
   }, [riderVisible]);
+
+  useEffect(() => {
+    controllerRef.current?.setRenderMode(renderMode);
+  }, [renderMode]);
 
   const handlePreset = (next: GarageCameraPreset) => {
     setPreset(next);
@@ -170,6 +182,24 @@ export function GaragePreview3D({
           >
             PUTAR: {autoRotate ? 'ON' : 'OFF'}
           </button>
+
+          {/* PBR / CLAY / WIRE Inspector Mode (TikTok Workflow!) */}
+          <div className="flex rounded-[8px] border border-[var(--hud-border-glass)] overflow-hidden bg-[var(--race-bg)]/60">
+            {RENDER_MODES.map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => setRenderMode(m.id)}
+                className={`px-2 py-1 text-[10px] font-bold cursor-pointer ${
+                  renderMode === m.id
+                    ? 'bg-[var(--hud-accent-nos-3)] text-[var(--race-ink)]'
+                    : 'text-[var(--race-white)]/80 hover:bg-[var(--race-white)]/10'
+                }`}
+              >
+                {m.label}
+              </button>
+            ))}
+          </div>
 
           {/* Rider Visibility Toggle */}
           <button
