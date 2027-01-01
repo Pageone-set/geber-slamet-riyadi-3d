@@ -740,82 +740,308 @@ export function createRiderOutfitTexture(
   const [c, ctx] = makeCanvas(256, 256);
 
   if (bikeType === 'sport') {
-    // Sleeveless dark denim biker vest over black hoodie + gold bull/skull crest
-    ctx.fillStyle = '#141821';
+    // Sleeveless dark denim biker vest over charcoal hoodie + layered stitching & gold bull crest
+    const hoodieBg = ctx.createLinearGradient(0, 0, 0, 256);
+    hoodieBg.addColorStop(0, '#181c26');
+    hoodieBg.addColorStop(1, '#0d1017');
+    ctx.fillStyle = hoodieBg;
     ctx.fillRect(0, 0, 256, 256);
-    ctx.fillStyle = '#2c3e55';
-    ctx.fillRect(46, 0, 164, 232);
-    // Vest stitching & collar seam
+
+    // Subtle fabric weave
+    for (let y = 0; y < 256; y += 4) {
+      ctx.fillStyle = y % 8 === 0 ? 'rgba(255,255,255,0.025)' : 'rgba(0,0,0,0.04)';
+      ctx.fillRect(0, y, 256, 2);
+    }
+
+    // Dark indigo denim vest panel
+    const vest = ctx.createLinearGradient(42, 0, 214, 0);
+    vest.addColorStop(0, '#1e2c3e');
+    vest.addColorStop(0.5, '#2f4562');
+    vest.addColorStop(1, '#1e2c3e');
+    ctx.fillStyle = vest;
+    ctx.fillRect(42, 0, 172, 232);
+
+    // Denim vertical panel seams & gold/amber contrast stitching
     ctx.strokeStyle = '#94a3b8';
-    ctx.lineWidth = 3;
-    ctx.setLineDash([8, 6]);
-    ctx.strokeRect(52, 8, 152, 214);
+    ctx.lineWidth = 2.5;
+    ctx.setLineDash([7, 5]);
+    ctx.strokeRect(48, 6, 160, 218);
+    ctx.beginPath();
+    ctx.moveTo(82, 8);
+    ctx.lineTo(82, 224);
+    ctx.moveTo(174, 8);
+    ctx.lineTo(174, 224);
+    ctx.stroke();
     ctx.setLineDash([]);
-    // Bold golden emblem on upper back
+
+    // Front lapel & button strip hint on lower seam
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(124, 184, 8, 42);
+    ctx.fillStyle = '#fbbf24';
+    for (const py of [196, 212]) {
+      ctx.beginPath();
+      ctx.arc(128, py, 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Bold golden bull/herex crest patch on upper back
+    ctx.fillStyle = '#111827';
+    ctx.beginPath();
+    ctx.arc(128, 106, 44, 0, Math.PI * 2);
+    ctx.fill();
     ctx.strokeStyle = '#fbbf24';
     ctx.fillStyle = '#fbbf24';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.arc(128, 106, 40, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(128, 106, 32, 0, Math.PI * 2);
+    ctx.stroke();
+    // Stylized horns & emblem
     ctx.lineWidth = 6;
     ctx.beginPath();
-    ctx.arc(128, 108, 36, 0, Math.PI * 2);
+    ctx.moveTo(86, 82);
+    ctx.quadraticCurveTo(104, 108, 128, 96);
+    ctx.quadraticCurveTo(152, 108, 170, 82);
     ctx.stroke();
     ctx.beginPath();
-    ctx.moveTo(86, 78);
-    ctx.quadraticCurveTo(100, 104, 128, 92);
-    ctx.quadraticCurveTo(156, 104, 170, 78);
-    ctx.stroke();
-  } else if (bikeType === 'matic') {
-    // Sunmori oversized teal & pearl-white techwear windbreaker
-    ctx.fillStyle = '#0d9488';
-    ctx.fillRect(0, 0, 256, 256);
-    ctx.fillStyle = '#f8fafc';
-    ctx.beginPath();
-    ctx.moveTo(0, 74);
-    ctx.lineTo(256, 52);
-    ctx.lineTo(256, 118);
-    ctx.lineTo(0, 142);
+    ctx.moveTo(116, 118);
+    ctx.lineTo(128, 134);
+    ctx.lineTo(140, 118);
     ctx.closePath();
     ctx.fill();
-    // Crisp cyan reflective piping
-    ctx.fillStyle = '#22d3ee';
-    ctx.fillRect(0, 142, 256, 8);
-    ctx.fillRect(122, 0, 6, 256);
-  } else if (bikeType === 'bebek') {
-    // Bold crimson-yellow-white fitted road-race leather wearpack
-    ctx.fillStyle = '#dc2626';
+    // Red street stripe below crest
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(82, 162, 92, 8);
+  } else if (bikeType === 'matic') {
+    // Sunmori oversized teal & pearl-white techwear windbreaker with reflective cyan piping
+    const tealBg = ctx.createLinearGradient(0, 0, 0, 256);
+    tealBg.addColorStop(0, '#0f766e');
+    tealBg.addColorStop(1, '#0d9488');
+    ctx.fillStyle = tealBg;
     ctx.fillRect(0, 0, 256, 256);
+
+    // Upper chevron pearl-white color blocking
+    ctx.fillStyle = '#f8fafc';
+    ctx.beginPath();
+    ctx.moveTo(0, 66);
+    ctx.lineTo(256, 48);
+    ctx.lineTo(256, 124);
+    ctx.lineTo(0, 146);
+    ctx.closePath();
+    ctx.fill();
+
+    // Dark slate techwear hem & side darts
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(0, 212, 256, 44);
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.moveTo(0, 150);
+    ctx.lineTo(42, 212);
+    ctx.lineTo(0, 212);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(256, 134);
+    ctx.lineTo(214, 212);
+    ctx.lineTo(256, 212);
+    ctx.closePath();
+    ctx.fill();
+
+    // Crisp cyan reflective piping & waterproof center zip
+    ctx.fillStyle = '#22d3ee';
+    ctx.fillRect(0, 144, 256, 6);
+    ctx.fillRect(123, 0, 5, 256);
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(125, 0, 2, 256);
+
+    // Waterproof chest/back zip pocket accents
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(34, 174);
+    ctx.lineTo(86, 174);
+    ctx.moveTo(170, 174);
+    ctx.lineTo(222, 174);
+    ctx.stroke();
+
+    // Subtle geometric tech stamp
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(160, 74, 54, 10);
+    ctx.fillStyle = '#22d3ee';
+    ctx.fillRect(160, 88, 34, 5);
+  } else if (bikeType === 'bebek') {
+    // Bold crimson-yellow-white fitted road-race leather wearpack + aerodynamic sponsor striping
+    const leather = ctx.createLinearGradient(0, 0, 256, 0);
+    leather.addColorStop(0, '#991b1b');
+    leather.addColorStop(0.5, '#dc2626');
+    leather.addColorStop(1, '#991b1b');
+    ctx.fillStyle = leather;
+    ctx.fillRect(0, 0, 256, 256);
+
+    // Angled racing yellow & white chest/back panels
     ctx.fillStyle = '#facc15';
     ctx.beginPath();
-    ctx.moveTo(0, 62);
-    ctx.lineTo(128, 104);
-    ctx.lineTo(256, 62);
-    ctx.lineTo(256, 98);
-    ctx.lineTo(128, 140);
-    ctx.lineTo(0, 98);
+    ctx.moveTo(0, 52);
+    ctx.lineTo(128, 96);
+    ctx.lineTo(256, 52);
+    ctx.lineTo(256, 94);
+    ctx.lineTo(128, 138);
+    ctx.lineTo(0, 94);
     ctx.closePath();
     ctx.fill();
+
     ctx.fillStyle = '#f8fafc';
-    ctx.fillRect(0, 152, 256, 18);
+    ctx.beginPath();
+    ctx.moveTo(0, 146);
+    ctx.lineTo(128, 168);
+    ctx.lineTo(256, 146);
+    ctx.lineTo(256, 172);
+    ctx.lineTo(128, 194);
+    ctx.lineTo(0, 172);
+    ctx.closePath();
+    ctx.fill();
+
+    // Racing number diamond hint
     ctx.fillStyle = '#111827';
-    ctx.fillRect(0, 208, 256, 48);
-  } else {
-    // Vintage olive military parka + warm batik collar trim
-    ctx.fillStyle = '#4d5b36';
-    ctx.fillRect(0, 0, 256, 256);
-    ctx.strokeStyle = '#364126';
-    ctx.lineWidth = 4;
-    ctx.strokeRect(36, 130, 72, 68);
-    ctx.strokeRect(148, 130, 72, 68);
-    ctx.fillStyle = '#92400e';
-    ctx.fillRect(0, 0, 256, 26);
-    ctx.fillStyle = '#fbbf24';
-    for (let x = 8; x < 256; x += 24) {
+    ctx.beginPath();
+    ctx.moveTo(128, 102);
+    ctx.lineTo(156, 128);
+    ctx.lineTo(128, 154);
+    ctx.lineTo(100, 128);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#f8fafc';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    // Leather stretch accordion panels & stitching
+    ctx.fillStyle = '#111827';
+    ctx.fillRect(0, 206, 256, 50);
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+    ctx.lineWidth = 2;
+    for (let y = 214; y < 252; y += 8) {
       ctx.beginPath();
-      ctx.arc(x, 13, 4, 0, Math.PI * 2);
+      ctx.moveTo(24, y);
+      ctx.lineTo(232, y);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(250, 204, 21, 0.5)';
+    ctx.setLineDash([6, 4]);
+    ctx.strokeRect(18, 10, 220, 190);
+    ctx.setLineDash([]);
+  } else {
+    // Vintage olive military parka + fabric grain, flap pockets & warm batik collar trim
+    const olive = ctx.createLinearGradient(0, 0, 0, 256);
+    olive.addColorStop(0, '#5a6a3f');
+    olive.addColorStop(1, '#3f4b2b');
+    ctx.fillStyle = olive;
+    ctx.fillRect(0, 0, 256, 256);
+
+    // Canvas cotton grain
+    for (let i = 0; i < 900; i += 1) {
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.05)';
+      ctx.fillRect(Math.random() * 256, Math.random() * 256, 3, 2);
+    }
+
+    // Center placket seam & antique brass buttons
+    ctx.fillStyle = '#333d23';
+    ctx.fillRect(122, 26, 12, 230);
+    ctx.fillStyle = '#d97706';
+    for (const py of [58, 108, 158, 208]) {
+      ctx.beginPath();
+      ctx.arc(128, py, 3.5, 0, Math.PI * 2);
       ctx.fill();
+    }
+
+    // Waist drawstring seam
+    ctx.strokeStyle = '#29321b';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(0, 118);
+    ctx.lineTo(256, 118);
+    ctx.stroke();
+
+    // Flap pockets with stitched borders
+    for (const px of [30, 150]) {
+      ctx.fillStyle = '#475532';
+      ctx.fillRect(px, 134, 76, 70);
+      ctx.fillStyle = '#3b4729';
+      ctx.fillRect(px - 2, 132, 80, 18);
+      ctx.strokeStyle = '#29321b';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(px, 134, 76, 70);
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath();
+      ctx.arc(px + 38, 141, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Warm Solo batik collar trim
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(0, 0, 256, 28);
+    ctx.fillStyle = '#fbbf24';
+    for (let x = 10; x < 256; x += 24) {
+      ctx.beginPath();
+      ctx.arc(x, 14, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fef3c7';
+      ctx.beginPath();
+      ctx.arc(x, 14, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fbbf24';
     }
   }
 
   const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/**
+ * Procedural Solo Batik Parang/Kawung scarf texture (sogan brown, gold, cream)
+ * for Rider 4 (Scooterist Bogo Solo).
+ */
+export function createBatikScarfTexture(): THREE.CanvasTexture {
+  const [c, ctx] = makeCanvas(256, 128);
+  ctx.fillStyle = '#78350f';
+  ctx.fillRect(0, 0, 256, 128);
+
+  // Diagonal Parang wave bands
+  ctx.strokeStyle = '#fbbf24';
+  ctx.lineWidth = 8;
+  for (let x = -128; x < 384; x += 48) {
+    ctx.beginPath();
+    ctx.moveTo(x, 128);
+    ctx.quadraticCurveTo(x + 36, 64, x + 76, 0);
+    ctx.stroke();
+  }
+
+  // Kawung cream dot medallions between bands
+  for (let y = 20; y < 128; y += 36) {
+    for (let x = 16; x < 256; x += 48) {
+      ctx.fillStyle = '#fef3c7';
+      ctx.beginPath();
+      ctx.arc(x, y, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#92400e';
+      ctx.beginPath();
+      ctx.arc(x, y, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // Gold woven scarf borders
+  ctx.fillStyle = '#fbbf24';
+  ctx.fillRect(0, 0, 256, 8);
+  ctx.fillRect(0, 120, 256, 8);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(3, 1);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }

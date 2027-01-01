@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { GaragePreview3D } from './GaragePreview3D';
 import { BIKE_SPECS } from '../shared/physics3d';
 import { BIKE_TYPES, sanitizeRoomCode, THEME_IDS } from '../shared/protocol';
 import type { BikeType, RoomSnapshot, TimeThemeId } from '../shared/types';
@@ -47,6 +48,7 @@ export function LobbyScreen({
   const [joinCode, setJoinCode] = useState(initialJoinCode);
   const [soloTheme, setSoloTheme] = useState<TimeThemeId>('malam');
   const [copied, setCopied] = useState(false);
+  const [garageOpen, setGarageOpen] = useState(false);
 
   const isHost = room !== null && room.hostId === selfId;
 
@@ -171,9 +173,16 @@ export function LobbyScreen({
               >
                 BOT PENGISI: {room.settings.fillBots ? 'ON' : 'OFF'}
               </button>
-              <span className="text-[11px] text-[var(--race-white)]/70">
-                {isHost ? 'Kamu adalah Host!' : 'Menunggu Host memulai…'}
-              </span>
+              <button
+                type="button"
+                onClick={() => setGarageOpen(true)}
+                className="px-3 py-1 rounded-[8px] border border-[var(--hud-accent-speed)] bg-[var(--hud-accent-speed)]/18 text-[11px] font-bold text-[var(--hud-accent-speed)] cursor-pointer hover:bg-[var(--hud-accent-speed)]/30"
+              >
+                INSPEKSI GARASI 3D 360°
+              </button>
+            </div>
+            <div className="text-right text-[11px] text-[var(--race-white)]/70">
+              {isHost ? 'Kamu adalah Host!' : 'Menunggu Host memulai…'}
             </div>
 
             <div className="flex flex-col sm:flex-row gap-2">
@@ -237,10 +246,19 @@ export function LobbyScreen({
             </div>
 
             {/* 4 Motorcycle Garage Cards with Visual Stat Bars */}
-            <div className="flex flex-col gap-1">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--race-white)]/70">
-                Pilih Motor Andalan
-              </span>
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--race-white)]/70">
+                  Pilih Motor Andalan
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setGarageOpen(true)}
+                  className="px-2.5 py-1 rounded-[8px] border border-[var(--hud-accent-speed)] bg-[var(--hud-accent-speed)]/18 text-[10px] font-bold text-[var(--hud-accent-speed)] cursor-pointer hover:bg-[var(--hud-accent-speed)]/30"
+                >
+                  INSPEKSI GARASI 3D 360°
+                </button>
+              </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {BIKE_TYPES.map((bid) => {
                   const spec = BIKE_SPECS[bid];
@@ -352,6 +370,15 @@ export function LobbyScreen({
           </div>
         )}
       </div>
+
+      {garageOpen && (
+        <GaragePreview3D
+          selectedBike={bike}
+          initialTheme={room ? room.settings.themeId : soloTheme}
+          onSelectBike={onBikeChange}
+          onClose={() => setGarageOpen(false)}
+        />
+      )}
     </div>
   );
 }
