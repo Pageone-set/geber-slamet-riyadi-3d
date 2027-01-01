@@ -942,3 +942,458 @@ export function getRacingLeatherLimbPbr(variant: 'arm' | 'leg'): PbrTextureSet {
   cache.set(key, set);
   return set;
 }
+
+/**
+ * 12. Matic Pearl-White Fairing PBR (512x512, v1)
+ * Pearlescent satin-gloss white with cool silver-ivory depth, fine pearl sparkle,
+ * razor-thin automotive panel seams & tiny recessed fasteners.
+ */
+export function getMaticPearlWhitePbr(): PbrTextureSet {
+  const key = 'matic_pearl_white_v1';
+  const hit = cache.get(key);
+  if (hit) return hit;
+
+  const s = 512;
+  const [ac, actx] = makeCanvas(s, s);
+  const [hc, hctx] = makeCanvas(s, s);
+  const [rc, rctx] = makeCanvas(s, s);
+
+  const grad = actx.createLinearGradient(0, 0, 0, s);
+  grad.addColorStop(0.0, '#ffffff');
+  grad.addColorStop(0.55, '#f1f5f9');
+  grad.addColorStop(1.0, '#cbd5e1');
+  actx.fillStyle = grad;
+  actx.fillRect(0, 0, s, s);
+
+  hctx.fillStyle = '#929292';
+  hctx.fillRect(0, 0, s, s);
+  rctx.fillStyle = '#262626';
+  rctx.fillRect(0, 0, s, s);
+
+  // Fine pearlescent mica sparkle
+  for (let i = 0; i < 8500; i += 1) {
+    const x = Math.floor(hash2d(i, 101) * s);
+    const y = Math.floor(hash2d(i, 102) * s);
+    const bright = hash2d(i, 103) > 0.48;
+    actx.fillStyle = bright ? 'rgba(255,255,255,0.22)' : 'rgba(148,163,184,0.12)';
+    actx.fillRect(x, y, 2, 2);
+  }
+
+  // Subtle cool-cyan & champagne accent pinstripe along upper shoulder
+  actx.fillStyle = 'rgba(207, 163, 74, 0.72)';
+  actx.beginPath();
+  actx.moveTo(0, 322);
+  actx.lineTo(s, 212);
+  actx.lineTo(s, 222);
+  actx.lineTo(0, 332);
+  actx.closePath();
+  actx.fill();
+
+  // Razor-thin dark automotive panel seams
+  hctx.strokeStyle = '#262626';
+  hctx.lineWidth = 3;
+  actx.strokeStyle = 'rgba(51,65,85,0.34)';
+  actx.lineWidth = 1.8;
+  for (const pen of [hctx, actx]) {
+    pen.beginPath();
+    pen.moveTo(0, 316);
+    pen.lineTo(s, 206);
+    pen.moveTo(180, 0);
+    pen.lineTo(240, s);
+    pen.moveTo(350, 0);
+    pen.lineTo(395, s);
+    pen.stroke();
+  }
+
+  // Tiny recessed stainless fasteners
+  const bolts: [number, number][] = [
+    [164, 96],
+    [206, 236],
+    [226, 392],
+    [338, 100],
+    [368, 224],
+    [388, 354],
+  ];
+  for (const [bx, by] of bolts) {
+    actx.fillStyle = '#64748b';
+    actx.beginPath();
+    actx.arc(bx, by, 4.5, 0, Math.PI * 2);
+    actx.fill();
+    actx.fillStyle = '#e2e8f0';
+    actx.beginPath();
+    actx.arc(bx, by, 2.4, 0, Math.PI * 2);
+    actx.fill();
+    hctx.fillStyle = '#262626';
+    hctx.beginPath();
+    hctx.arc(bx, by, 5, 0, Math.PI * 2);
+    hctx.fill();
+  }
+
+  const set: PbrTextureSet = {
+    map: finalizeTexture(ac, true, 1, 1),
+    normalMap: finalizeNormal(hc, 2.2, 1, 1),
+    roughnessMap: finalizeTexture(rc, false, 1, 1),
+  };
+  cache.set(key, set);
+  return set;
+}
+
+/**
+ * 13. Matic Champagne-Gold Metallic Trim PBR (512x512, v1)
+ * Warm champagne-gold anodized finish with fine brushed shimmer & crisp crease grooves.
+ */
+export function getMaticChampagnePbr(): PbrTextureSet {
+  const key = 'matic_champagne_v1';
+  const hit = cache.get(key);
+  if (hit) return hit;
+
+  const s = 512;
+  const [ac, actx] = makeCanvas(s, s);
+  const [hc, hctx] = makeCanvas(s, s);
+  const [rc, rctx] = makeCanvas(s, s);
+
+  const grad = actx.createLinearGradient(0, 0, 0, s);
+  grad.addColorStop(0.0, '#e3be68');
+  grad.addColorStop(0.5, '#cfa34a');
+  grad.addColorStop(1.0, '#8d6a27');
+  actx.fillStyle = grad;
+  actx.fillRect(0, 0, s, s);
+
+  hctx.fillStyle = '#888888';
+  hctx.fillRect(0, 0, s, s);
+  rctx.fillStyle = '#3c3c3c';
+  rctx.fillRect(0, 0, s, s);
+
+  // Fine horizontal brushed metallic grain
+  for (let y = 0; y < s; y += 2) {
+    const n = (hash2d(y, 111) - 0.5) * 18;
+    actx.fillStyle = n > 0 ? 'rgba(255,248,214,0.09)' : 'rgba(60,40,10,0.09)';
+    actx.fillRect(0, y, s, 2);
+    const hv = Math.round(136 + n * 2);
+    hctx.fillStyle = `rgb(${hv},${hv},${hv})`;
+    hctx.fillRect(0, y, s, 2);
+  }
+
+  // Crisp crease panel grooves
+  hctx.strokeStyle = '#282828';
+  hctx.lineWidth = 3;
+  actx.strokeStyle = 'rgba(55,38,10,0.38)';
+  actx.lineWidth = 2;
+  for (const pen of [hctx, actx]) {
+    pen.beginPath();
+    pen.moveTo(0, 268);
+    pen.lineTo(s, 188);
+    pen.moveTo(212, 0);
+    pen.lineTo(256, s);
+    pen.stroke();
+  }
+
+  const set: PbrTextureSet = {
+    map: finalizeTexture(ac, true, 1, 1),
+    normalMap: finalizeNormal(hc, 2.0, 1, 1),
+    roughnessMap: finalizeTexture(rc, false, 1, 1),
+  };
+  cache.set(key, set);
+  return set;
+}
+
+/**
+ * 14. Matic Sunmori Turquoise-Cyan Full-Face Helmet PBR (512x256, v1)
+ * Clean glossy cyan shell aligned to Z-loft (u=0.25 dead-center top ridge +Y).
+ */
+export function getMaticHelmetPbr(): PbrTextureSet {
+  const key = 'matic_helmet_v1';
+  const hit = cache.get(key);
+  if (hit) return hit;
+
+  const w = 512;
+  const h = 256;
+  const [ac, actx] = makeCanvas(w, h);
+  const [hc, hctx] = makeCanvas(w, h);
+  const [rc, rctx] = makeCanvas(w, h);
+
+  const grad = actx.createLinearGradient(0, 0, 0, h);
+  grad.addColorStop(0.0, '#22d3ee');
+  grad.addColorStop(0.52, '#06b6d4');
+  grad.addColorStop(1.0, '#0e7490');
+  actx.fillStyle = grad;
+  actx.fillRect(0, 0, w, h);
+
+  hctx.fillStyle = '#909090';
+  hctx.fillRect(0, 0, w, h);
+  rctx.fillStyle = '#202020';
+  rctx.fillRect(0, 0, w, h);
+
+  // Subtle pearl clearcoat flake
+  for (let i = 0; i < 4200; i += 1) {
+    const x = Math.floor(hash2d(i, 121) * w);
+    const y = Math.floor(hash2d(i, 122) * h);
+    actx.fillStyle = hash2d(i, 123) > 0.5 ? 'rgba(207,250,254,0.09)' : 'rgba(8,51,68,0.06)';
+    actx.fillRect(x, y, 2, 2);
+  }
+
+  // Subtle forehead intake vent shadows flanking x=128 (u=0.25 ridge)
+  for (const vx of [104, 152]) {
+    actx.fillStyle = '#0f172a';
+    actx.beginPath();
+    actx.roundRect(vx - 6, 134, 12, 30, 5);
+    actx.fill();
+    hctx.fillStyle = '#2a2a2a';
+    hctx.beginPath();
+    hctx.roundRect(vx - 6, 134, 12, 30, 5);
+    hctx.fill();
+    rctx.fillStyle = '#848484';
+    rctx.beginPath();
+    rctx.roundRect(vx - 6, 134, 12, 30, 5);
+    rctx.fill();
+  }
+
+  // Subtle lower jaw contour seam
+  hctx.strokeStyle = '#383838';
+  hctx.lineWidth = 2.4;
+  actx.strokeStyle = 'rgba(0,0,0,0.18)';
+  actx.lineWidth = 1.8;
+  for (const sx of [58, 198]) {
+    hctx.beginPath();
+    hctx.moveTo(sx, 36);
+    hctx.lineTo(sx, 224);
+    hctx.stroke();
+    actx.beginPath();
+    actx.moveTo(sx, 36);
+    actx.lineTo(sx, 224);
+    actx.stroke();
+  }
+
+  const set: PbrTextureSet = {
+    map: finalizeTexture(ac, true, 1, 1),
+    normalMap: finalizeNormal(hc, 1.8, 1, 1),
+    roughnessMap: finalizeTexture(rc, false, 1, 1),
+  };
+  cache.set(key, set);
+  return set;
+}
+
+/**
+ * 15. Matic Sunmori Techwear Windbreaker PBR (512x512, v1)
+ * Deep teal-cyan waterproof ripstop nylon with crisp white chest V-chevron & horizontal panel band,
+ * waterproof center zipper (x=128 front +Z, x=384 back -Z) matching char_var_b_lokal_roadrash.jpg #2.
+ */
+export function getMaticWindbreakerPbr(): PbrTextureSet {
+  const key = 'matic_windbreaker_v1';
+  const hit = cache.get(key);
+  if (hit) return hit;
+
+  const s = 512;
+  const [ac, actx] = makeCanvas(s, s);
+  const [hc, hctx] = makeCanvas(s, s);
+  const [rc, rctx] = makeCanvas(s, s);
+
+  // Teal-cyan ripstop base
+  const grad = actx.createLinearGradient(0, 0, 0, s);
+  grad.addColorStop(0.0, '#14b8a6');
+  grad.addColorStop(0.45, '#0d9488');
+  grad.addColorStop(1.0, '#0f766e');
+  actx.fillStyle = grad;
+  actx.fillRect(0, 0, s, s);
+
+  hctx.fillStyle = '#8e8e8e';
+  hctx.fillRect(0, 0, s, s);
+  rctx.fillStyle = '#7c7c7c';
+  rctx.fillRect(0, 0, s, s);
+
+  // Fine ripstop nylon cross-hatch weave
+  hctx.strokeStyle = 'rgba(190,190,190,0.45)';
+  hctx.lineWidth = 1;
+  for (let p = 0; p < s; p += 16) {
+    hctx.beginPath();
+    hctx.moveTo(p, 0);
+    hctx.lineTo(p, s);
+    hctx.moveTo(0, p);
+    hctx.lineTo(s, p);
+    hctx.stroke();
+  }
+  for (let i = 0; i < 6500; i += 1) {
+    const x = Math.floor(hash2d(i, 131) * s);
+    const y = Math.floor(hash2d(i, 132) * s);
+    const n = hash2d(i, 133);
+    actx.fillStyle = n > 0.5 ? 'rgba(204,251,241,0.045)' : 'rgba(4,47,46,0.06)';
+    actx.fillRect(x, y, 2, 2);
+  }
+
+  // Dark teal lower hem shading band
+  actx.fillStyle = '#115e59';
+  actx.fillRect(0, 442, s, 70);
+
+  // ---------- FRONT CHEST (centered at x = 128) ----------
+  actx.fillStyle = '#f8fafc';
+  actx.beginPath();
+  actx.moveTo(28, 178);
+  actx.lineTo(128, 224);
+  actx.lineTo(228, 178);
+  actx.lineTo(228, 246);
+  actx.lineTo(128, 292);
+  actx.lineTo(28, 246);
+  actx.closePath();
+  actx.fill();
+
+  // Slightly crisper matte-satin roughness on white panel
+  rctx.fillStyle = '#686868';
+  rctx.beginPath();
+  rctx.moveTo(28, 178);
+  rctx.lineTo(128, 224);
+  rctx.lineTo(228, 178);
+  rctx.lineTo(228, 246);
+  rctx.lineTo(128, 292);
+  rctx.lineTo(28, 246);
+  rctx.closePath();
+  rctx.fill();
+
+  // Waterproof dark charcoal center zipper + pull tab
+  actx.fillStyle = '#1e293b';
+  actx.fillRect(123, 0, 10, s);
+  hctx.fillStyle = '#2c2c2c';
+  hctx.fillRect(124, 0, 8, s);
+  actx.fillStyle = '#cbd5e1';
+  actx.fillRect(125, 38, 6, 18);
+
+  // Diagonal front zippered pocket slits
+  actx.strokeStyle = '#0f172a';
+  actx.lineWidth = 4;
+  actx.beginPath();
+  actx.moveTo(64, 342);
+  actx.lineTo(84, 412);
+  actx.moveTo(192, 342);
+  actx.lineTo(172, 412);
+  actx.stroke();
+
+  // ---------- BACK (centered at x = 384) ----------
+  actx.fillStyle = '#f8fafc';
+  actx.beginPath();
+  actx.moveTo(284, 182);
+  actx.lineTo(384, 214);
+  actx.lineTo(484, 182);
+  actx.lineTo(484, 242);
+  actx.lineTo(384, 274);
+  actx.lineTo(284, 242);
+  actx.closePath();
+  actx.fill();
+
+  // Side seam panel wrapping horizontally around waist/flanks
+  actx.fillStyle = '#f1f5f9';
+  actx.fillRect(0, 196, 30, 58);
+  actx.fillRect(226, 196, 60, 58);
+  actx.fillRect(482, 196, 30, 58);
+
+  // Subtle drawstring waist cinch fold across lower abdomen & back
+  hctx.strokeStyle = '#363636';
+  hctx.lineWidth = 4;
+  actx.strokeStyle = 'rgba(0,0,0,0.22)';
+  actx.lineWidth = 2.5;
+  for (const pen of [hctx, actx]) {
+    pen.beginPath();
+    pen.moveTo(0, 418);
+    pen.lineTo(s, 418);
+    pen.stroke();
+  }
+
+  // Seam grooves flanking white stripe
+  hctx.strokeStyle = '#323232';
+  hctx.lineWidth = 3;
+  hctx.beginPath();
+  hctx.moveTo(0, 178);
+  hctx.lineTo(s, 178);
+  hctx.moveTo(0, 250);
+  hctx.lineTo(s, 250);
+  hctx.stroke();
+
+  const set: PbrTextureSet = {
+    map: finalizeTexture(ac, true, 1, 1),
+    normalMap: finalizeNormal(hc, 2.2, 1, 1),
+    roughnessMap: finalizeTexture(rc, false, 1, 1),
+  };
+  cache.set(key, set);
+  return set;
+}
+
+/**
+ * 16. Matic Sunmori Techwear Limbs PBR (256x256, v1)
+ */
+export function getMaticTechLimbPbr(variant: 'arm' | 'leg'): PbrTextureSet {
+  const key = `matic_limb_v1_${variant}`;
+  const hit = cache.get(key);
+  if (hit) return hit;
+
+  const s = 256;
+  const [ac, actx] = makeCanvas(s, s);
+  const [hc, hctx] = makeCanvas(s, s);
+  const [rc, rctx] = makeCanvas(s, s);
+
+  if (variant === 'arm') {
+    actx.fillStyle = '#0d9488';
+    actx.fillRect(0, 0, s, s);
+    hctx.fillStyle = '#8e8e8e';
+    hctx.fillRect(0, 0, s, s);
+    rctx.fillStyle = '#7c7c7c';
+    rctx.fillRect(0, 0, s, s);
+
+    // Bold crisp white windbreaker sleeve band + dark elastic cuff
+    actx.fillStyle = '#f8fafc';
+    actx.fillRect(0, 102, s, 54);
+    actx.fillStyle = '#115e59';
+    actx.fillRect(0, 0, s, 32);
+    actx.fillStyle = '#1e293b';
+    actx.fillRect(0, 224, s, 32);
+
+    hctx.strokeStyle = '#323232';
+    hctx.lineWidth = 3;
+    hctx.beginPath();
+    hctx.moveTo(0, 102);
+    hctx.lineTo(s, 102);
+    hctx.moveTo(0, 156);
+    hctx.lineTo(s, 156);
+    hctx.stroke();
+  } else {
+    actx.fillStyle = '#181b22';
+    actx.fillRect(0, 0, s, s);
+    hctx.fillStyle = '#8a8a8a';
+    hctx.fillRect(0, 0, s, s);
+    rctx.fillStyle = '#a8a8a8';
+    rctx.fillRect(0, 0, s, s);
+
+    // Subtle matte charcoal twill grain
+    for (let i = 0; i < 4200; i += 1) {
+      const x = Math.floor(hash2d(i, 141) * s);
+      const y = Math.floor(hash2d(i, 142) * s);
+      const n = hash2d(i, 143);
+      actx.fillStyle = n > 0.5 ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.05)';
+      actx.fillRect(x, y, 2, 2);
+      const hv = 118 + Math.floor(n * 34);
+      hctx.fillStyle = `rgb(${hv},${hv},${hv})`;
+      hctx.fillRect(x, y, 2, 2);
+    }
+
+    // Subtle stitched tactical knee seam darts
+    hctx.strokeStyle = '#343434';
+    hctx.lineWidth = 3;
+    actx.strokeStyle = 'rgba(255,255,255,0.08)';
+    actx.lineWidth = 2;
+    for (const py of [118, 140]) {
+      hctx.beginPath();
+      hctx.moveTo(0, py);
+      hctx.lineTo(s, py);
+      hctx.stroke();
+      actx.beginPath();
+      actx.moveTo(0, py);
+      actx.lineTo(s, py);
+      actx.stroke();
+    }
+  }
+
+  const set: PbrTextureSet = {
+    map: finalizeTexture(ac, true, 1, 1),
+    normalMap: finalizeNormal(hc, 2.0, 1, 1),
+    roughnessMap: finalizeTexture(rc, false, 1, 1),
+  };
+  cache.set(key, set);
+  return set;
+}
