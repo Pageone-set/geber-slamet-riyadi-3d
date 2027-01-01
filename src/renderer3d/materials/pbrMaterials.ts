@@ -434,11 +434,12 @@ export function getStitchedSeatPbr(): PbrTextureSet {
 }
 
 /**
- * 7. Bebek Garuda Fairing PBR (512x512)
- * Metallic crimson flake + crisp panel-line grooves + racing gold/white graphic stripes!
+ * 7. Bebek Road Race Fairing PBR (512x512, v3 — clean automotive color-block)
+ * Rich deep metallic crimson clearcoat + fine micro-flake + crisp panel seams & recessed Allen bolts
+ * (zero busy smeared diagonal stripes so 3D lofted bodywork silhouettes read razor-sharp!).
  */
 export function getBebekFairingPbr(baseHex: string): PbrTextureSet {
-  const key = `bebek_fairing_v2_${baseHex}`;
+  const key = `bebek_fairing_v3_${baseHex}`;
   const hit = cache.get(key);
   if (hit) return hit;
 
@@ -451,124 +452,96 @@ export function getBebekFairingPbr(baseHex: string): PbrTextureSet {
   const r0 = Math.round(c.r * 255);
   const g0 = Math.round(c.g * 255);
   const b0 = Math.round(c.b * 255);
-  // Automotive clearcoat vertical sheen gradient (brighter shoulder, richer lower edge)
+  // Rich automotive clearcoat tonal depth (bright shoulder, deep cherry lower crease)
   const bg = actx.createLinearGradient(0, 0, 0, s);
-  bg.addColorStop(0, `rgb(${Math.min(255, r0 + 36)},${Math.min(255, g0 + 14)},${Math.min(255, b0 + 14)})`);
-  bg.addColorStop(0.45, `rgb(${r0},${g0},${b0})`);
-  bg.addColorStop(1, `rgb(${Math.max(0, r0 - 52)},${Math.max(0, g0 - 18)},${Math.max(0, b0 - 18)})`);
+  bg.addColorStop(0, `rgb(${Math.min(255, r0 + 28)},${Math.min(255, g0 + 10)},${Math.min(255, b0 + 10)})`);
+  bg.addColorStop(0.5, `rgb(${r0},${g0},${b0})`);
+  bg.addColorStop(1, `rgb(${Math.max(0, r0 - 64)},${Math.max(0, g0 - 20)},${Math.max(0, b0 - 20)})`);
   actx.fillStyle = bg;
   actx.fillRect(0, 0, s, s);
 
   hctx.fillStyle = '#929292';
   hctx.fillRect(0, 0, s, s);
-  // Glossy clearcoat base roughness
-  rctx.fillStyle = '#2c2c2c';
+  // Mirror-gloss automotive clearcoat roughness
+  rctx.fillStyle = '#242424';
   rctx.fillRect(0, 0, s, s);
 
   // Fine metallic paint flake shimmer
-  for (let i = 0; i < 8000; i += 1) {
+  for (let i = 0; i < 9500; i += 1) {
     const x = Math.floor(hash2d(i, 71) * s);
     const y = Math.floor(hash2d(i, 72) * s);
     const bright = hash2d(i, 73) > 0.5;
-    actx.fillStyle = bright ? 'rgba(255,225,210,0.09)' : 'rgba(20,0,0,0.09)';
+    actx.fillStyle = bright ? 'rgba(255,220,210,0.08)' : 'rgba(25,0,0,0.08)';
     actx.fillRect(x, y, 2, 2);
   }
 
-  // Razor-sharp diagonal racing gold & pearl-white arrow livery (mapped cleanly [0,1]x[0,1]!)
-  actx.fillStyle = '#fbbf24';
+  // Subtle single silver-white speed accent pinstripe (clean & crisp like Satria FU reference!)
+  actx.fillStyle = 'rgba(248, 250, 252, 0.88)';
   actx.beginPath();
-  actx.moveTo(0, 320);
-  actx.lineTo(s, 128);
-  actx.lineTo(s, 184);
-  actx.lineTo(0, 376);
+  actx.moveTo(0, 314);
+  actx.lineTo(s, 174);
+  actx.lineTo(s, 186);
+  actx.lineTo(0, 326);
   actx.closePath();
   actx.fill();
 
-  actx.fillStyle = '#f8fafc';
+  actx.fillStyle = 'rgba(251, 191, 36, 0.9)';
   actx.beginPath();
-  actx.moveTo(0, 382);
+  actx.moveTo(0, 330);
   actx.lineTo(s, 190);
-  actx.lineTo(s, 218);
-  actx.lineTo(0, 410);
+  actx.lineTo(s, 196);
+  actx.lineTo(0, 336);
   actx.closePath();
   actx.fill();
-
-  // Contrasting matte charcoal lower trim band
-  actx.fillStyle = '#18181b';
-  actx.beginPath();
-  actx.moveTo(0, 418);
-  actx.lineTo(s, 226);
-  actx.lineTo(s, 266);
-  actx.lineTo(0, 458);
-  actx.closePath();
-  actx.fill();
-  rctx.fillStyle = '#9e9e9e';
-  rctx.beginPath();
-  rctx.moveTo(0, 418);
-  rctx.lineTo(s, 226);
-  rctx.lineTo(s, 266);
-  rctx.lineTo(0, 458);
-  rctx.closePath();
-  rctx.fill();
-
-  // Slightly satin roughness on racing decals so clearcoat contrast pops
-  rctx.fillStyle = '#525252';
-  rctx.beginPath();
-  rctx.moveTo(0, 320);
-  rctx.lineTo(s, 128);
-  rctx.lineTo(s, 218);
-  rctx.lineTo(0, 410);
-  rctx.closePath();
-  rctx.fill();
 
   // Precision dark panel-line seams in albedo + Sobel normalMap
-  hctx.strokeStyle = '#1c1c1c';
-  hctx.lineWidth = 4;
-  actx.strokeStyle = 'rgba(0,0,0,0.48)';
-  actx.lineWidth = 2.5;
+  hctx.strokeStyle = '#1e1e1e';
+  hctx.lineWidth = 3.2;
+  actx.strokeStyle = 'rgba(0,0,0,0.42)';
+  actx.lineWidth = 2;
   for (const pen of [hctx, actx]) {
     pen.beginPath();
-    pen.moveTo(0, 316);
-    pen.lineTo(s, 124);
-    pen.moveTo(156, 0);
-    pen.lineTo(248, s);
+    pen.moveTo(0, 308);
+    pen.lineTo(s, 168);
+    pen.moveTo(168, 0);
+    pen.lineTo(232, s);
     pen.moveTo(356, 0);
-    pen.lineTo(412, s);
+    pen.lineTo(400, s);
     pen.stroke();
   }
 
-  // Miniature recessed Allen fairing bolts
+  // Tiny recessed stainless Allen fairing bolts
   const bolts: [number, number][] = [
-    [136, 92],
-    [192, 232],
-    [224, 386],
-    [340, 88],
-    [378, 220],
-    [400, 340],
+    [146, 98],
+    [192, 240],
+    [214, 388],
+    [344, 92],
+    [374, 232],
+    [392, 360],
   ];
   for (const [bx, by] of bolts) {
     actx.fillStyle = '#334155';
     actx.beginPath();
-    actx.arc(bx, by, 6, 0, Math.PI * 2);
+    actx.arc(bx, by, 5, 0, Math.PI * 2);
     actx.fill();
     actx.fillStyle = '#cbd5e1';
     actx.beginPath();
-    actx.arc(bx, by, 3.6, 0, Math.PI * 2);
+    actx.arc(bx, by, 2.8, 0, Math.PI * 2);
     actx.fill();
     actx.fillStyle = '#0f172a';
     actx.beginPath();
-    actx.arc(bx, by, 1.5, 0, Math.PI * 2);
+    actx.arc(bx, by, 1.2, 0, Math.PI * 2);
     actx.fill();
 
-    hctx.fillStyle = '#202020';
+    hctx.fillStyle = '#242424';
     hctx.beginPath();
-    hctx.arc(bx, by, 6.5, 0, Math.PI * 2);
+    hctx.arc(bx, by, 5.5, 0, Math.PI * 2);
     hctx.fill();
   }
 
   const set: PbrTextureSet = {
     map: finalizeTexture(ac, true, 1, 1),
-    normalMap: finalizeNormal(hc, 2.6, 1, 1),
+    normalMap: finalizeNormal(hc, 2.4, 1, 1),
     roughnessMap: finalizeTexture(rc, false, 1, 1),
   };
   cache.set(key, set);
@@ -633,10 +606,11 @@ export function getTitaniumExhaustPbr(): PbrTextureSet {
 }
 
 /**
- * 8. Bebek Aero Racing Helmet PBR (512x512, u=0.25 front +Z, u=0.75 back -Z)
+ * 8. Bebek Aero Racing Helmet PBR (512x256, v3 — clean glossy crimson like char_var_b_lokal_roadrash.jpg #3)
+ * Works seamlessly on Z-loft helmet where u=0.25 is dead-center top ridge (+Y) and u=0.75 is bottom (-Y).
  */
 export function getBebekHelmetPbr(): PbrTextureSet {
-  const key = 'bebek_helmet';
+  const key = 'bebek_helmet_v3';
   const hit = cache.get(key);
   if (hit) return hit;
 
@@ -646,56 +620,68 @@ export function getBebekHelmetPbr(): PbrTextureSet {
   const [hc, hctx] = makeCanvas(w, h);
   const [rc, rctx] = makeCanvas(w, h);
 
-  // Glossy crimson base
+  // Rich glossy crimson shell
   const grad = actx.createLinearGradient(0, 0, 0, h);
-  grad.addColorStop(0, '#ef4444');
-  grad.addColorStop(0.55, '#dc2626');
+  grad.addColorStop(0, '#c81e1e');
+  grad.addColorStop(0.5, '#dc2626');
   grad.addColorStop(1, '#991b1b');
   actx.fillStyle = grad;
   actx.fillRect(0, 0, w, h);
   hctx.fillStyle = '#909090';
   hctx.fillRect(0, 0, w, h);
-  rctx.fillStyle = '#2d2d2d';
+  rctx.fillStyle = '#222222';
   rctx.fillRect(0, 0, w, h);
 
-  // Sweeping racing center stripe (centered along front u=0.25/x=128 and rear u=0.75/x=384)
-  for (const cx of [128, 384]) {
-    actx.fillStyle = '#f8fafc';
-    actx.fillRect(cx - 18, 0, 36, h);
-    actx.fillStyle = '#fbbf24';
-    actx.fillRect(cx - 26, 0, 6, h);
-    actx.fillRect(cx + 20, 0, 6, h);
+  // Ultra-subtle metallic pearl shimmer
+  for (let i = 0; i < 4200; i += 1) {
+    const x = Math.floor(hash2d(i, 74) * w);
+    const y = Math.floor(hash2d(i, 75) * h);
+    actx.fillStyle = hash2d(i, 76) > 0.5 ? 'rgba(255,220,210,0.06)' : 'rgba(20,0,0,0.06)';
+    actx.fillRect(x, y, 2, 2);
+  }
 
-    // Side speed chevrons on helmet cheeks
+  // Sleek narrow pearl-white center ridge stripe + razor gold pinstripes along top crown (x=128)
+  actx.fillStyle = 'rgba(248, 250, 252, 0.92)';
+  actx.fillRect(122, 0, 12, h);
+  actx.fillStyle = 'rgba(251, 191, 36, 0.9)';
+  actx.fillRect(117, 0, 3, h);
+  actx.fillRect(136, 0, 3, h);
+
+  // Subtle recessed dark aero vent intake shadows flanking the crown ridge
+  for (const vx of [100, 156]) {
     actx.fillStyle = '#18181b';
-    actx.fillRect(cx - 46, 154, 92, 12);
-    actx.fillStyle = '#facc15';
-    actx.fillRect(cx - 38, 168, 76, 6);
-  }
-
-  // Dark aero vent intake recesses on top-front (x=128) & exhaust on rear (x=384)
-  for (const vx of [108, 148, 368, 400]) {
-    actx.fillStyle = '#111827';
     actx.beginPath();
-    actx.roundRect(vx - 10, 42, 20, 26, 6);
+    actx.roundRect(vx - 6, 138, 12, 34, 5);
     actx.fill();
-    hctx.fillStyle = '#242424';
+    hctx.fillStyle = '#2c2c2c';
     hctx.beginPath();
-    hctx.roundRect(vx - 10, 42, 20, 26, 6);
+    hctx.roundRect(vx - 6, 138, 12, 34, 5);
     hctx.fill();
+    rctx.fillStyle = '#828282';
+    rctx.beginPath();
+    rctx.roundRect(vx - 6, 138, 12, 34, 5);
+    rctx.fill();
   }
 
-  // Lower shell panel seam
-  hctx.strokeStyle = '#303030';
-  hctx.lineWidth = 3;
-  hctx.beginPath();
-  hctx.moveTo(0, 178);
-  hctx.lineTo(w, 178);
-  hctx.stroke();
+  // Subtle thin dark shell crease line down lower jaw flank
+  hctx.strokeStyle = '#383838';
+  hctx.lineWidth = 2.5;
+  actx.strokeStyle = 'rgba(0,0,0,0.22)';
+  actx.lineWidth = 2;
+  for (const sx of [62, 194]) {
+    hctx.beginPath();
+    hctx.moveTo(sx, 36);
+    hctx.lineTo(sx, 224);
+    hctx.stroke();
+    actx.beginPath();
+    actx.moveTo(sx, 36);
+    actx.lineTo(sx, 224);
+    actx.stroke();
+  }
 
   const set: PbrTextureSet = {
     map: finalizeTexture(ac, true, 1, 1),
-    normalMap: finalizeNormal(hc, 2.0, 1, 1),
+    normalMap: finalizeNormal(hc, 1.8, 1, 1),
     roughnessMap: finalizeTexture(rc, false, 1, 1),
   };
   cache.set(key, set);
@@ -703,13 +689,14 @@ export function getBebekHelmetPbr(): PbrTextureSet {
 }
 
 /**
- * 9. Bebek Joki Road Race Leather Wearpack PBR (512x512)
- * Mapped cleanly onto buildAthleticTorsoGeo (phiStart = -PI/2):
+ * 9. Bebek Joki Road Race Leather Wearpack PBR (512x512, v3 — ultra-clean, zero cramped text)
+ * Mapped onto vertical Y-loft torso:
  * - x = 128 (u = 0.25) = DEAD CENTER FRONT CHEST (+Z)
  * - x = 384 (u = 0.75) = DEAD CENTER BACK (-Z)
+ * Matches char_var_b_lokal_roadrash.jpg #3 precisely!
  */
 export function getBebekWearpackPbr(): PbrTextureSet {
-  const key = 'bebek_wearpack';
+  const key = 'bebek_wearpack_v3';
   const hit = cache.get(key);
   if (hit) return hit;
 
@@ -723,158 +710,168 @@ export function getBebekWearpackPbr(): PbrTextureSet {
   actx.fillRect(0, 0, s, s);
   hctx.fillStyle = '#8c8c8c';
   hctx.fillRect(0, 0, s, s);
-  rctx.fillStyle = '#626262';
+  rctx.fillStyle = '#5c5c5c';
   rctx.fillRect(0, 0, s, s);
 
-  // Subtle leather pebble grain across entire suit
-  for (let i = 0; i < 9000; i += 1) {
+  // Subtle pebble leather grain
+  for (let i = 0; i < 9500; i += 1) {
     const x = Math.floor(hash2d(i, 81) * s);
     const y = Math.floor(hash2d(i, 82) * s);
     const n = hash2d(i, 83);
-    actx.fillStyle = n > 0.5 ? 'rgba(255,220,220,0.04)' : 'rgba(0,0,0,0.06)';
+    actx.fillStyle = n > 0.5 ? 'rgba(255,220,220,0.038)' : 'rgba(0,0,0,0.055)';
     actx.fillRect(x, y, 2, 2);
     const hv = 116 + Math.floor(n * 42);
     hctx.fillStyle = `rgb(${hv},${hv},${hv})`;
     hctx.fillRect(x, y, 2, 2);
   }
 
-  // Dark slate leather side torso panels (x around 0, 256, 512)
-  for (const sx of [0, 212, 468]) {
+  // Dark slate Kevlar/leather side torso panels (wrapping sides around x=0/512 & x=256)
+  for (const [sx, sw] of [
+    [0, 52],
+    [206, 100],
+    [460, 52],
+  ] as const) {
     actx.fillStyle = '#181b22';
-    actx.fillRect(sx, 80, 44, 380);
-    rctx.fillStyle = '#888888';
-    rctx.fillRect(sx, 80, 44, 380);
+    actx.fillRect(sx, 72, sw, 440);
+    rctx.fillStyle = '#8a8a8a';
+    rctx.fillRect(sx, 72, sw, 440);
   }
 
   // ---------- FRONT CHEST (centered at x = 128) ----------
-  // Bold yellow & white V-chevron chest armor (matches char_var_b_lokal_roadrash.jpg!)
+  // Crisp white shoulder/chest collar edge panels
+  actx.fillStyle = '#f1f5f9';
+  actx.beginPath();
+  actx.moveTo(46, 90);
+  actx.lineTo(128, 162);
+  actx.lineTo(210, 90);
+  actx.lineTo(210, 122);
+  actx.lineTo(128, 194);
+  actx.lineTo(46, 122);
+  actx.closePath();
+  actx.fill();
+
+  // Bold iconic yellow V-chevron armor across upper chest
   actx.fillStyle = '#facc15';
   actx.beginPath();
-  actx.moveTo(42, 118);
+  actx.moveTo(46, 126);
   actx.lineTo(128, 206);
-  actx.lineTo(214, 118);
-  actx.lineTo(214, 182);
-  actx.lineTo(128, 268);
-  actx.lineTo(42, 182);
+  actx.lineTo(210, 126);
+  actx.lineTo(210, 194);
+  actx.lineTo(128, 274);
+  actx.lineTo(46, 194);
   actx.closePath();
   actx.fill();
 
-  actx.fillStyle = '#f8fafc';
-  actx.beginPath();
-  actx.moveTo(52, 218);
-  actx.lineTo(128, 294);
-  actx.lineTo(204, 218);
-  actx.lineTo(204, 248);
-  actx.lineTo(128, 324);
-  actx.lineTo(52, 248);
-  actx.closePath();
-  actx.fill();
+  // Clean vertical white abdominal taper stripes flanking the center zipper
+  for (const [xTop, xBot] of [
+    [68, 86],
+    [188, 170],
+  ] as const) {
+    actx.strokeStyle = '#f8fafc';
+    actx.lineWidth = 14;
+    actx.beginPath();
+    actx.moveTo(xTop, 252);
+    actx.lineTo(xBot, 480);
+    actx.stroke();
+  }
 
-  // Center leather zipper seam + pull tab
+  // Thin dark center zipper seam + metallic slider tab
   actx.fillStyle = '#11151d';
   actx.fillRect(123, 0, 10, s);
-  hctx.fillStyle = '#282828';
+  hctx.fillStyle = '#242424';
   hctx.fillRect(124, 0, 8, s);
   actx.fillStyle = '#cbd5e1';
-  actx.fillRect(125, 42, 6, 20);
+  actx.fillRect(125, 36, 6, 18);
 
-  // Perforated leather breathability dot matrix on chest
-  for (let y = 285; y < 385; y += 10) {
-    for (let x = 76; x <= 180; x += 10) {
-      if (Math.abs(x - 128) < 12) continue;
-      actx.fillStyle = 'rgba(0,0,0,0.35)';
+  // Subtle perforated leather dots across sternum
+  for (let y = 286; y < 406; y += 10) {
+    for (let x = 94; x <= 162; x += 10) {
+      if (Math.abs(x - 128) < 10) continue;
+      actx.fillStyle = 'rgba(0,0,0,0.32)';
       actx.beginPath();
-      actx.arc(x, y, 2, 0, Math.PI * 2);
+      actx.arc(x, y, 1.8, 0, Math.PI * 2);
       actx.fill();
-      hctx.fillStyle = '#282828';
+      hctx.fillStyle = '#2c2c2c';
       hctx.beginPath();
-      hctx.arc(x, y, 2.2, 0, Math.PI * 2);
+      hctx.arc(x, y, 2, 0, Math.PI * 2);
       hctx.fill();
     }
   }
 
   // ---------- BACK (centered at x = 384) ----------
+  // Matching crisp white & bold yellow upper-back chevron (clean, NO text!)
+  actx.fillStyle = '#f1f5f9';
+  actx.beginPath();
+  actx.moveTo(304, 96);
+  actx.lineTo(384, 152);
+  actx.lineTo(464, 96);
+  actx.lineTo(464, 126);
+  actx.lineTo(384, 182);
+  actx.lineTo(304, 126);
+  actx.closePath();
+  actx.fill();
+
   actx.fillStyle = '#facc15';
   actx.beginPath();
-  actx.moveTo(298, 124);
-  actx.lineTo(384, 178);
-  actx.lineTo(470, 124);
-  actx.lineTo(470, 176);
-  actx.lineTo(384, 228);
-  actx.lineTo(298, 176);
+  actx.moveTo(304, 132);
+  actx.lineTo(384, 194);
+  actx.lineTo(464, 132);
+  actx.lineTo(464, 192);
+  actx.lineTo(384, 254);
+  actx.lineTo(304, 192);
   actx.closePath();
   actx.fill();
 
-  actx.fillStyle = '#f8fafc';
-  actx.fillRect(306, 240, 156, 22);
+  // Subtle dark central lower-back armor stripe + white flank edges
   actx.fillStyle = '#181b22';
-  actx.beginPath();
-  actx.moveTo(384, 268);
-  actx.lineTo(428, 314);
-  actx.lineTo(384, 360);
-  actx.lineTo(340, 314);
-  actx.closePath();
-  actx.fill();
-  actx.strokeStyle = '#fbbf24';
-  actx.lineWidth = 4;
-  actx.stroke();
-
-  // Crisp racing numeral "01" on back diamond + "GARUDA" accent bar!
+  actx.fillRect(362, 266, 44, 140);
   actx.fillStyle = '#f8fafc';
-  actx.font = 'bold 42px sans-serif';
-  actx.textAlign = 'center';
-  actx.textBaseline = 'middle';
-  actx.fillText('01', 384, 316);
-  actx.fillStyle = '#fbbf24';
-  actx.font = 'bold 18px sans-serif';
-  actx.fillText('GARUDA', 128, 174);
-  actx.fillText('GARUDA', 384, 251);
+  actx.fillRect(352, 266, 8, 140);
+  actx.fillRect(408, 266, 8, 140);
 
-  // Subtle collarbone & rib leather seam contours
+  // Subtle collarbone & shoulder blade leather seam grooves
   hctx.strokeStyle = '#2c2c2c';
   hctx.lineWidth = 3;
-  actx.strokeStyle = 'rgba(0,0,0,0.32)';
+  actx.strokeStyle = 'rgba(0,0,0,0.3)';
   actx.lineWidth = 2;
   for (const pen of [hctx, actx]) {
     pen.beginPath();
-    pen.moveTo(56, 98);
-    pen.quadraticCurveTo(128, 134, 200, 98);
-    pen.moveTo(312, 100);
-    pen.quadraticCurveTo(384, 134, 456, 100);
+    pen.moveTo(52, 88);
+    pen.quadraticCurveTo(128, 124, 204, 88);
+    pen.moveTo(308, 92);
+    pen.quadraticCurveTo(384, 124, 460, 92);
     pen.stroke();
   }
 
-  // Lower-back ribbed leather accordion stretch panel (front & back waist)
-  for (let y = 398; y < 484; y += 11) {
+  // Lower-back ribbed accordion stretch panel
+  for (let y = 418; y < 492; y += 11) {
     actx.fillStyle = '#14171f';
-    actx.fillRect(58, y, 140, 6);
-    actx.fillRect(310, y, 148, 6);
-    hctx.fillStyle = '#1d1d1d';
-    hctx.fillRect(58, y, 140, 5);
-    hctx.fillRect(310, y, 148, 5);
+    actx.fillRect(314, y, 140, 6);
+    hctx.fillStyle = '#1f1f1f';
+    hctx.fillRect(314, y, 140, 5);
   }
 
-  // Contrast white/gold leather stitching seams around V-panels & side panels
+  // Crisp double-stitched white seams flanking side panels
   hctx.strokeStyle = '#383838';
   hctx.lineWidth = 3;
-  actx.strokeStyle = 'rgba(255,255,255,0.45)';
-  actx.lineWidth = 2;
+  actx.strokeStyle = 'rgba(255,255,255,0.42)';
+  actx.lineWidth = 1.8;
   actx.setLineDash([6, 4]);
-  for (const bx of [42, 212, 298, 468]) {
+  for (const bx of [52, 206, 306, 460]) {
     actx.beginPath();
-    actx.moveTo(bx, 60);
-    actx.lineTo(bx, 480);
+    actx.moveTo(bx, 72);
+    actx.lineTo(bx, 490);
     actx.stroke();
     hctx.beginPath();
-    hctx.moveTo(bx, 60);
-    hctx.lineTo(bx, 480);
+    hctx.moveTo(bx, 72);
+    hctx.lineTo(bx, 490);
     hctx.stroke();
   }
   actx.setLineDash([]);
 
   const set: PbrTextureSet = {
     map: finalizeTexture(ac, true, 1, 1),
-    normalMap: finalizeNormal(hc, 2.8, 1, 1),
+    normalMap: finalizeNormal(hc, 2.6, 1, 1),
     roughnessMap: finalizeTexture(rc, false, 1, 1),
   };
   cache.set(key, set);
@@ -882,10 +879,10 @@ export function getBebekWearpackPbr(): PbrTextureSet {
 }
 
 /**
- * 10. Matching Stitched Racing Leather Limbs PBR (256x256)
+ * 10. Matching Stitched Racing Leather Limbs PBR (256x256, v3)
  */
 export function getRacingLeatherLimbPbr(variant: 'arm' | 'leg'): PbrTextureSet {
-  const key = `racing_limb_${variant}`;
+  const key = `racing_limb_v3_${variant}`;
   const hit = cache.get(key);
   if (hit) return hit;
 
@@ -898,7 +895,7 @@ export function getRacingLeatherLimbPbr(variant: 'arm' | 'leg'): PbrTextureSet {
   actx.fillRect(0, 0, s, s);
   hctx.fillStyle = '#909090';
   hctx.fillRect(0, 0, s, s);
-  rctx.fillStyle = '#686868';
+  rctx.fillStyle = '#646464';
   rctx.fillRect(0, 0, s, s);
 
   for (let i = 0; i < 3800; i += 1) {
@@ -914,19 +911,19 @@ export function getRacingLeatherLimbPbr(variant: 'arm' | 'leg'): PbrTextureSet {
 
   if (variant === 'arm') {
     actx.fillStyle = '#181b22';
-    actx.fillRect(0, 0, s, 60);
+    actx.fillRect(0, 0, s, 68);
     actx.fillStyle = '#facc15';
-    actx.fillRect(0, 118, s, 26);
+    actx.fillRect(0, 122, s, 22);
     actx.fillStyle = '#f8fafc';
-    actx.fillRect(0, 144, s, 14);
+    actx.fillRect(0, 144, s, 12);
   } else {
-    // Crimson & yellow racing thigh stripe matching wearpack
-    actx.fillStyle = '#b91c1c';
-    actx.fillRect(28, 0, 96, s);
+    // Crisp crimson leather thigh panel with dark slate inner stretch & yellow/white accent
+    actx.fillStyle = '#c81e1e';
+    actx.fillRect(28, 0, 102, s);
     actx.fillStyle = '#facc15';
-    actx.fillRect(124, 0, 18, s);
+    actx.fillRect(130, 0, 14, s);
     actx.fillStyle = '#f8fafc';
-    actx.fillRect(142, 0, 10, s);
+    actx.fillRect(144, 0, 9, s);
   }
 
   // Vertical double stitch seam
