@@ -274,7 +274,9 @@ export function buildAthleticTorsoGeo(): THREE.LatheGeometry {
 }
 
 /**
- * Extrude a 2D side-profile (x = Z forward, y = Y up) centered across X width.
+ * Extrude a 2D side-profile (x = Z forward, y = Y up) centered across X width,
+ * with normalized [0,1]x[0,1] side-projected UVs so ClampToEdgeWrapping PBR maps
+ * (panel lines, liveries, stitched seats, carbon weave) render cleanly without stretching!
  */
 export function extrudeSideProfile(
   shape: THREE.Shape,
@@ -294,6 +296,22 @@ export function extrudeSideProfile(
   // Shape +X maps to local +Z forward; extrude depth centered around X=0
   geo.rotateY(-Math.PI / 2);
   geo.translate(width / 2, 0, 0);
+
+  geo.computeBoundingBox();
+  const bb = geo.boundingBox;
+  const pos = geo.getAttribute('position');
+  const uv = geo.getAttribute('uv');
+  if (bb && pos && uv) {
+    const spanZ = Math.max(0.001, bb.max.z - bb.min.z);
+    const spanY = Math.max(0.001, bb.max.y - bb.min.y);
+    for (let i = 0; i < pos.count; i += 1) {
+      const z = pos.getZ(i);
+      const y = pos.getY(i);
+      uv.setXY(i, (z - bb.min.z) / spanZ, (y - bb.min.y) / spanY);
+    }
+    uv.needsUpdate = true;
+  }
+
   return new THREE.Mesh(geo, mat);
 }
 

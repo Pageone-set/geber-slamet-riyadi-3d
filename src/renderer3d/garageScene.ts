@@ -31,6 +31,30 @@ export interface GarageTurntableController {
 
 const PEDESTAL_TOP_Y = 0.06;
 
+/**
+ * Seamless radial dark studio cyclorama backdrop (eliminates harsh horizon line!)
+ */
+function createStudioBackdropTexture(themeId: TimeThemeId): THREE.CanvasTexture {
+  if (themeId !== 'malam') {
+    return createSkyDomeTexture(themeId);
+  }
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 512;
+  const ctx = c.getContext('2d');
+  if (ctx) {
+    const g = ctx.createRadialGradient(256, 290, 24, 256, 260, 340);
+    g.addColorStop(0, '#182034');
+    g.addColorStop(0.45, '#0c101b');
+    g.addColorStop(1, '#03050a');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 512, 512);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 function buildStudioEnvMap(
   renderer: THREE.WebGLRenderer,
   themeId: TimeThemeId,
@@ -191,33 +215,51 @@ export function createGarageTurntable(
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.08;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 80);
   camera.position.set(2.35, 1.42, -2.55);
 
-  // Safe Selective HDR Bloom Composer (UnsignedByteType fallback for maximum GPU compat)
+  // True HDR HalfFloatType Bloom Composer (WebGL2) with safe UnsignedByteType fallback
   let composer: EffectComposer | null = null;
   let bloomPass: UnrealBloomPass | null = null;
+  let isHdrBloom = false;
+  const initW = Math.max(1, canvas.clientWidth || 640);
+  const initH = Math.max(1, canvas.clientHeight || 480);
   try {
-    const rt = new THREE.WebGLRenderTarget(
-      Math.max(1, canvas.clientWidth || 640),
-      Math.max(1, canvas.clientHeight || 480),
-      { type: THREE.UnsignedByteType, samples: 0 },
-    );
+    const fboType = renderer.capabilities.isWebGL2
+      ? THREE.HalfFloatType
+      : THREE.UnsignedByteType;
+    const rt = new THREE.WebGLRenderTarget(initW, initH, { type: fboType, samples: 0 });
+    isHdrBloom = fboType === THREE.HalfFloatType;
     composer = new EffectComposer(renderer, rt);
     composer.addPass(new RenderPass(scene, camera));
     bloomPass = new UnrealBloomPass(
-      new THREE.Vector2(Math.max(1, canvas.clientWidth || 640), Math.max(1, canvas.clientHeight || 480)),
-      0.52,
-      0.42,
-      1.02,
+      new THREE.Vector2(initW, initH),
+      isHdrBloom ? 0.42 : 0.28,
+      0.38,
+      isHdrBloom ? 1.02 : 0.85,
     );
     composer.addPass(bloomPass);
     composer.addPass(new OutputPass());
   } catch {
-    composer = null;
-    bloomPass = null;
+    try {
+      const rt = new THREE.WebGLRenderTarget(initW, initH, {
+        type: THREE.UnsignedByteType,
+        samples: 0,
+      });
+      isHdrBloom = false;
+      composer = new EffectComposer(renderer, rt);
+      composer.addPass(new RenderPass(scene, camera));
+      bloomPass = new UnrealBloomPass(new THREE.Vector2(initW, initH), 0.28, 0.38, 0.85);
+      composer.addPass(bloomPass);
+      composer.addPass(new OutputPass());
+    } catch {
+      composer = null;
+      bloomPass = null;
+    }
   }
 
   const controls = new OrbitControls(camera, canvas);
@@ -239,6 +281,16 @@ export function createGarageTurntable(
 
   const keyLight = new THREE.DirectionalLight(0xfffaf0, 2.75);
   keyLight.position.set(3.8, 6.2, -3.5);
+  keyLight.castShadow = true;
+  keyLight.shadow.mapSize.set(1024, 1024);
+  keyLight.shadow.camera.near = 1;
+  keyLight.shadow.camera.far = 14;
+  keyLight.shadow.camera.left = -2.4;
+  keyLight.shadow.camera.right = 2.4;
+  keyLight.shadow.camera.top = 2.4;
+  keyLight.shadow.camera.bottom = -2.4;
+  keyLight.shadow.bias = -0.0005;
+  keyLight.shadow.normalBias = 0.018;
   scene.add(keyLight);
 
   // Raised tighter rim lights so highlights kiss bike fairings & chrome instead of flooding floor
@@ -269,6 +321,7 @@ export function createGarageTurntable(
   });
   const floor = new THREE.Mesh(floorGeo, floorMat);
   floor.position.y = -0.02;
+  floor.receiveShadow = true;
   scene.add(floor);
 
   const pedestalGeo = new THREE.CylinderGeometry(1.58, 1.72, PEDESTAL_TOP_Y, 48);
@@ -279,6 +332,7 @@ export function createGarageTurntable(
   });
   const pedestal = new THREE.Mesh(pedestalGeo, pedestalMat);
   pedestal.position.y = PEDESTAL_TOP_Y / 2;
+  pedestal.receiveShadow = true;
   scene.add(pedestal);
 
   const innerRingGeo = new THREE.RingGeometry(1.42, 1.46, 64);
@@ -333,9 +387,9 @@ export function createGarageTurntable(
     const isSenja = theme === 'senja';
 
     if (skyTex) skyTex.dispose();
-    skyTex = createSkyDomeTexture(theme);
+    skyTex = createStudioBackdropTexture(theme);
     scene.background = skyTex;
-    scene.fog = new THREE.FogExp2(isNight ? 0x070a14 : isSenja ? 0x241634 : 0xc7e3fa, 0.042);
+    scene.fog = new THREE.FogExp2(isNight ? 0x050811 : isSenja ? 0x241634 : 0xc7e3fa, isNight ? 0.055 : 0.038);
 
     if (envRT) envRT.dispose();
     envRT = buildStudioEnvMap(renderer, theme);
@@ -354,7 +408,7 @@ export function createGarageTurntable(
       pedestalMat.color.setHex(0x161a26);
       innerRingMat.color.setHex(0x22d3ee).multiplyScalar(1.0);
       outerGlowMat.color.setHex(0x22d3ee).multiplyScalar(1.08);
-      if (bloomPass) bloomPass.strength = 0.44;
+      if (bloomPass) bloomPass.strength = isHdrBloom ? 0.42 : 0.28;
     } else if (isSenja) {
       hemi.intensity = 1.25;
       hemi.color.setHex(0xffedd5);
@@ -396,7 +450,19 @@ export function createGarageTurntable(
     const spec = BIKE_SPECS[bike];
     const rig = createProceduralBikeRig(bike, spec.color, undefined, true);
     rig.root.position.set(0, PEDESTAL_TOP_Y, 0);
-    rig.blobShadow.position.y = 0.012;
+    // Use real PCFSoftShadowMap studio shadow instead of flat blob shadow!
+    rig.blobShadow.visible = false;
+    rig.modelGroup.traverse((node) => {
+      if (node instanceof THREE.Mesh) {
+        const mat = Array.isArray(node.material) ? node.material[0] : node.material;
+        const isTransparent = Boolean(mat && 'transparent' in mat && mat.transparent);
+        const isCone = node === rig.headlightCone || node === rig.flameLeft || node === rig.flameRight || node === rig.shockwaveRing;
+        if (!isTransparent && !isCone) {
+          node.castShadow = true;
+          node.receiveShadow = true;
+        }
+      }
+    });
     rig.riderGroup.visible = riderVisible;
     scene.add(rig.root);
     activeRig = rig;

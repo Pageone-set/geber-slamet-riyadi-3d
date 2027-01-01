@@ -12,7 +12,7 @@ import {
   MAT,
   type BikeAnchors,
 } from '../bikeParts';
-import { getBebekFairingPbr } from '../materials/pbrMaterials';
+import { getBebekFairingPbr, getTitaniumExhaustPbr } from '../materials/pbrMaterials';
 import type { MotorcycleBuildResult } from '../motorcycleModels';
 
 /**
@@ -128,50 +128,50 @@ export function buildBebekBike(
     dashZ: -0.13,
   });
 
-  // Sleek narrow tapered Ayam-Jago main shell
+  // Sleek narrow predatory Ayam-Jago V-batok shell (tucked close to forks!)
   const cowlProfile = new THREE.Shape();
-  cowlProfile.moveTo(-0.14, 0.52);
-  cowlProfile.quadraticCurveTo(0.08, 0.49, 0.22, 0.58);
-  cowlProfile.quadraticCurveTo(0.18, 0.72, 0.02, 0.82);
-  cowlProfile.lineTo(-0.13, 0.76);
+  cowlProfile.moveTo(-0.15, 0.54);
+  cowlProfile.quadraticCurveTo(0.06, 0.5, 0.24, 0.56);
+  cowlProfile.quadraticCurveTo(0.16, 0.72, -0.01, 0.81);
+  cowlProfile.lineTo(-0.14, 0.75);
   cowlProfile.closePath();
-  forkGroup.add(extrudeSideProfile(cowlProfile, 0.17, 0.026, 0.015, paintMat));
+  forkGroup.add(extrudeSideProfile(cowlProfile, 0.135, 0.022, 0.014, paintMat));
 
   // Angled sharp side cheek shrouds flanking headlamp
   for (const sx of [-1, 1]) {
-    const cheek = new THREE.Mesh(new THREE.CapsuleGeometry(0.036, 0.16, 4, 8), MAT.carbon);
-    cheek.position.set(sx * 0.095, 0.65, 0.06);
-    cheek.rotation.x = -0.58;
-    cheek.rotation.z = sx * 0.22;
-    cheek.scale.set(0.55, 1.0, 1.15);
+    const cheek = new THREE.Mesh(new THREE.CapsuleGeometry(0.032, 0.16, 4, 8), MAT.carbon);
+    cheek.position.set(sx * 0.088, 0.64, 0.065);
+    cheek.rotation.x = -0.62;
+    cheek.rotation.z = sx * 0.24;
+    cheek.scale.set(0.48, 1.0, 1.15);
     forkGroup.add(cheek);
   }
 
   // Dark recessed reflector bowl + curved diamond LED headlamp + amber turn-signal slits!
-  const bowl = new THREE.Mesh(new THREE.SphereGeometry(0.092, 12, 10), MAT.darkMetal);
-  bowl.scale.set(1.08, 1.24, 0.44);
-  bowl.position.set(0, 0.62, 0.155);
+  const bowl = new THREE.Mesh(new THREE.SphereGeometry(0.082, 12, 10), MAT.darkMetal);
+  bowl.scale.set(1.02, 1.24, 0.44);
+  bowl.position.set(0, 0.615, 0.155);
   forkGroup.add(bowl);
 
-  const diamondLamp = new THREE.Mesh(new THREE.OctahedronGeometry(0.076, 1), MAT.headLampGlow);
-  diamondLamp.scale.set(1.02, 1.25, 0.42);
-  diamondLamp.position.set(0, 0.62, 0.182);
+  const diamondLamp = new THREE.Mesh(new THREE.OctahedronGeometry(0.068, 1), MAT.headLampGlow);
+  diamondLamp.scale.set(0.96, 1.25, 0.4);
+  diamondLamp.position.set(0, 0.615, 0.184);
   forkGroup.add(diamondLamp);
 
   for (const sx of [-1, 1]) {
-    const blinker = new THREE.Mesh(new THREE.CapsuleGeometry(0.011, 0.052, 4, 6), amberTurnMat);
-    blinker.rotation.z = Math.PI / 2 + sx * -0.42;
-    blinker.position.set(sx * 0.088, 0.71, 0.145);
+    const blinker = new THREE.Mesh(new THREE.CapsuleGeometry(0.01, 0.048, 4, 6), amberTurnMat);
+    blinker.rotation.z = Math.PI / 2 + sx * -0.46;
+    blinker.position.set(sx * 0.078, 0.7, 0.145);
     forkGroup.add(blinker);
   }
 
   // Smoked curved meter flyscreen
   const flyscreen = new THREE.Mesh(
-    new THREE.SphereGeometry(0.16, 14, 8, Math.PI * 0.22, Math.PI * 0.56, Math.PI * 0.16, Math.PI * 0.3),
+    new THREE.SphereGeometry(0.15, 14, 8, Math.PI * 0.22, Math.PI * 0.56, Math.PI * 0.16, Math.PI * 0.3),
     MAT.windscreenTint,
   );
-  flyscreen.rotation.x = -0.4;
-  flyscreen.position.set(0, 0.79, 0.01);
+  flyscreen.rotation.x = -0.42;
+  flyscreen.position.set(0, 0.78, 0.0);
   forkGroup.add(flyscreen);
 
   // 3. Exposed Golden Tubular Diamond Trellis Frame (criss-cross underbone bay!)
@@ -270,7 +270,54 @@ export function buildBebekBike(
     ),
   );
 
-  // 6. Twin Yellow Piggyback Coilover Shocks + Golden Drive Chain + Carbon-Tipped Racing Exhaust
+  // Twin angled radiator side shrouds ("sayap samping Satria FU") with carbon louvers!
+  const shroudShape = new THREE.Shape();
+  shroudShape.moveTo(0.08, 0.54);
+  shroudShape.lineTo(0.42, 0.74);
+  shroudShape.lineTo(0.36, 0.56);
+  shroudShape.lineTo(0.16, 0.44);
+  shroudShape.closePath();
+  for (const sx of [-1, 1]) {
+    const shroud = extrudeSideProfile(shroudShape, 0.022, 0.012, 0.008, paintMat);
+    shroud.position.x = sx * 0.185;
+    shroud.rotation.y = sx * 0.12;
+    modelGroup.add(shroud);
+    const intake = new THREE.Mesh(new THREE.CapsuleGeometry(0.012, 0.13, 4, 6), MAT.carbon);
+    intake.position.set(sx * 0.205, 0.58, 0.26);
+    intake.rotation.x = 0.65;
+    modelGroup.add(intake);
+  }
+
+  // Sculpted Dual-Arm Aluminum Swingarm + Gold Chain Adjuster Blocks + Carbon Rear Tire Hugger!
+  for (const sx of [-0.145, 0.145]) {
+    const arm = buildCurvedTube(
+      [
+        [sx * 0.9, 0.45, -0.22],
+        [sx, 0.43, -0.48],
+        [sx, wheelRadius, rearZ],
+      ],
+      0.024,
+      MAT.steel,
+      6,
+      6,
+    );
+    modelGroup.add(arm);
+    // Machined gold chain-adjuster block at rear axle
+    const adj = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.026, 8), MAT.goldBright);
+    adj.rotation.z = Math.PI / 2;
+    adj.position.set(sx * 1.06, wheelRadius, rearZ);
+    modelGroup.add(adj);
+  }
+  const hugger = new THREE.Mesh(
+    new THREE.TorusGeometry(wheelRadius * 0.96, 0.056, 8, 14, Math.PI * 0.46),
+    MAT.carbon,
+  );
+  hugger.rotation.y = Math.PI / 2;
+  hugger.rotation.x = 0.72;
+  hugger.position.set(0, wheelRadius, rearZ);
+  modelGroup.add(hugger);
+
+  // 6. Twin Yellow Piggyback Coilover Shocks + Golden Drive Chain + Heat-Blued Titanium Racing Exhaust
   for (const sx of [-0.16, 0.16]) {
     modelGroup.add(
       buildCoiloverShock([sx, 0.79, -0.44], [sx, wheelRadius + 0.04, rearZ + 0.06], MAT.shockYellow, true),
@@ -291,10 +338,29 @@ export function buildBebekBike(
       8,
     ),
   );
-  const can = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.039, 0.38, 12), MAT.gold);
+  const tiPbr = getTitaniumExhaustPbr();
+  const titaniumMat = new THREE.MeshStandardMaterial({
+    map: tiPbr.map,
+    normalMap: tiPbr.normalMap,
+    normalScale: new THREE.Vector2(0.65, 0.65),
+    roughnessMap: tiPbr.roughnessMap,
+    roughness: 0.28,
+    metalness: 0.9,
+  });
+  const can = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.039, 0.38, 14), titaniumMat);
   can.position.set(-0.24, 0.61, -0.71);
   can.rotation.x = Math.PI / 2 - 0.56;
   modelGroup.add(can);
+  // 2 stainless mounting band clamps on titanium muffler canister
+  for (const [cy, cz] of [
+    [0.54, -0.6],
+    [0.67, -0.8],
+  ] as const) {
+    const band = new THREE.Mesh(new THREE.TorusGeometry(0.051, 0.008, 6, 14), MAT.chrome);
+    band.position.set(-0.24, cy, cz);
+    band.rotation.x = -0.56;
+    modelGroup.add(band);
+  }
   const carbonCap = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.056, 0.09, 12), MAT.carbon);
   carbonCap.position.set(-0.24, 0.72, -0.88);
   carbonCap.rotation.x = Math.PI / 2 - 0.56;

@@ -438,7 +438,7 @@ export function getStitchedSeatPbr(): PbrTextureSet {
  * Metallic crimson flake + crisp panel-line grooves + racing gold/white graphic stripes!
  */
 export function getBebekFairingPbr(baseHex: string): PbrTextureSet {
-  const key = `bebek_fairing_${baseHex}`;
+  const key = `bebek_fairing_v2_${baseHex}`;
   const hit = cache.get(key);
   if (hit) return hit;
 
@@ -451,73 +451,181 @@ export function getBebekFairingPbr(baseHex: string): PbrTextureSet {
   const r0 = Math.round(c.r * 255);
   const g0 = Math.round(c.g * 255);
   const b0 = Math.round(c.b * 255);
-  const bg = actx.createLinearGradient(0, 0, s, s);
-  bg.addColorStop(0, `rgb(${Math.min(255, r0 + 24)},${Math.min(255, g0 + 10)},${Math.min(255, b0 + 10)})`);
-  bg.addColorStop(0.55, `rgb(${r0},${g0},${b0})`);
-  bg.addColorStop(1, `rgb(${Math.max(0, r0 - 45)},${Math.max(0, g0 - 15)},${Math.max(0, b0 - 15)})`);
+  // Automotive clearcoat vertical sheen gradient (brighter shoulder, richer lower edge)
+  const bg = actx.createLinearGradient(0, 0, 0, s);
+  bg.addColorStop(0, `rgb(${Math.min(255, r0 + 36)},${Math.min(255, g0 + 14)},${Math.min(255, b0 + 14)})`);
+  bg.addColorStop(0.45, `rgb(${r0},${g0},${b0})`);
+  bg.addColorStop(1, `rgb(${Math.max(0, r0 - 52)},${Math.max(0, g0 - 18)},${Math.max(0, b0 - 18)})`);
   actx.fillStyle = bg;
   actx.fillRect(0, 0, s, s);
 
-  hctx.fillStyle = '#909090';
+  hctx.fillStyle = '#929292';
   hctx.fillRect(0, 0, s, s);
-  rctx.fillStyle = '#383838';
+  // Glossy clearcoat base roughness
+  rctx.fillStyle = '#2c2c2c';
   rctx.fillRect(0, 0, s, s);
 
-  // Subtle metallic paint flake shimmer
-  for (let i = 0; i < 6500; i += 1) {
+  // Fine metallic paint flake shimmer
+  for (let i = 0; i < 8000; i += 1) {
     const x = Math.floor(hash2d(i, 71) * s);
     const y = Math.floor(hash2d(i, 72) * s);
     const bright = hash2d(i, 73) > 0.5;
-    actx.fillStyle = bright ? 'rgba(255,225,210,0.08)' : 'rgba(20,0,0,0.08)';
+    actx.fillStyle = bright ? 'rgba(255,225,210,0.09)' : 'rgba(20,0,0,0.09)';
     actx.fillRect(x, y, 2, 2);
   }
 
-  // Crisp gold & pearl-white racing livery swooshes
+  // Razor-sharp diagonal racing gold & pearl-white arrow livery (mapped cleanly [0,1]x[0,1]!)
   actx.fillStyle = '#fbbf24';
   actx.beginPath();
-  actx.moveTo(0, 310);
-  actx.lineTo(s, 140);
-  actx.lineTo(s, 185);
-  actx.lineTo(0, 355);
+  actx.moveTo(0, 320);
+  actx.lineTo(s, 128);
+  actx.lineTo(s, 184);
+  actx.lineTo(0, 376);
   actx.closePath();
   actx.fill();
 
   actx.fillStyle = '#f8fafc';
   actx.beginPath();
-  actx.moveTo(0, 362);
-  actx.lineTo(s, 192);
-  actx.lineTo(s, 214);
-  actx.lineTo(0, 384);
+  actx.moveTo(0, 382);
+  actx.lineTo(s, 190);
+  actx.lineTo(s, 218);
+  actx.lineTo(0, 410);
   actx.closePath();
   actx.fill();
 
-  // Sharp charcoal decal stripe + subtle Solo Road-Race accent
+  // Contrasting matte charcoal lower trim band
   actx.fillStyle = '#18181b';
   actx.beginPath();
-  actx.moveTo(0, 390);
-  actx.lineTo(s, 220);
-  actx.lineTo(s, 244);
-  actx.lineTo(0, 414);
+  actx.moveTo(0, 418);
+  actx.lineTo(s, 226);
+  actx.lineTo(s, 266);
+  actx.lineTo(0, 458);
   actx.closePath();
   actx.fill();
+  rctx.fillStyle = '#9e9e9e';
+  rctx.beginPath();
+  rctx.moveTo(0, 418);
+  rctx.lineTo(s, 226);
+  rctx.lineTo(s, 266);
+  rctx.lineTo(0, 458);
+  rctx.closePath();
+  rctx.fill();
 
-  // Precision panel-line grooves in height -> Sobel normal map
-  hctx.strokeStyle = '#202020';
+  // Slightly satin roughness on racing decals so clearcoat contrast pops
+  rctx.fillStyle = '#525252';
+  rctx.beginPath();
+  rctx.moveTo(0, 320);
+  rctx.lineTo(s, 128);
+  rctx.lineTo(s, 218);
+  rctx.lineTo(0, 410);
+  rctx.closePath();
+  rctx.fill();
+
+  // Precision dark panel-line seams in albedo + Sobel normalMap
+  hctx.strokeStyle = '#1c1c1c';
   hctx.lineWidth = 4;
-  actx.strokeStyle = 'rgba(0,0,0,0.38)';
+  actx.strokeStyle = 'rgba(0,0,0,0.48)';
   actx.lineWidth = 2.5;
   for (const pen of [hctx, actx]) {
     pen.beginPath();
-    pen.moveTo(0, 308);
-    pen.lineTo(s, 138);
-    pen.moveTo(160, 0);
-    pen.lineTo(240, s);
+    pen.moveTo(0, 316);
+    pen.lineTo(s, 124);
+    pen.moveTo(156, 0);
+    pen.lineTo(248, s);
+    pen.moveTo(356, 0);
+    pen.lineTo(412, s);
     pen.stroke();
+  }
+
+  // Miniature recessed Allen fairing bolts
+  const bolts: [number, number][] = [
+    [136, 92],
+    [192, 232],
+    [224, 386],
+    [340, 88],
+    [378, 220],
+    [400, 340],
+  ];
+  for (const [bx, by] of bolts) {
+    actx.fillStyle = '#334155';
+    actx.beginPath();
+    actx.arc(bx, by, 6, 0, Math.PI * 2);
+    actx.fill();
+    actx.fillStyle = '#cbd5e1';
+    actx.beginPath();
+    actx.arc(bx, by, 3.6, 0, Math.PI * 2);
+    actx.fill();
+    actx.fillStyle = '#0f172a';
+    actx.beginPath();
+    actx.arc(bx, by, 1.5, 0, Math.PI * 2);
+    actx.fill();
+
+    hctx.fillStyle = '#202020';
+    hctx.beginPath();
+    hctx.arc(bx, by, 6.5, 0, Math.PI * 2);
+    hctx.fill();
   }
 
   const set: PbrTextureSet = {
     map: finalizeTexture(ac, true, 1, 1),
-    normalMap: finalizeNormal(hc, 2.2, 1, 1),
+    normalMap: finalizeNormal(hc, 2.6, 1, 1),
+    roughnessMap: finalizeTexture(rc, false, 1, 1),
+  };
+  cache.set(key, set);
+  return set;
+}
+
+/**
+ * 11. Brushed Heat-Blued Titanium Racing Exhaust PBR (256x256)
+ */
+export function getTitaniumExhaustPbr(): PbrTextureSet {
+  const key = 'titanium_exhaust';
+  const hit = cache.get(key);
+  if (hit) return hit;
+
+  const s = 256;
+  const [ac, actx] = makeCanvas(s, s);
+  const [hc, hctx] = makeCanvas(s, s);
+  const [rc, rctx] = makeCanvas(s, s);
+
+  // Brushed stainless-titanium transitioning to heat-blued/gold-purple weld tint near tip (top of cylinder)
+  const grad = actx.createLinearGradient(0, 0, 0, s);
+  grad.addColorStop(0.0, '#3b82f6');
+  grad.addColorStop(0.16, '#7c3aed');
+  grad.addColorStop(0.32, '#d97706');
+  grad.addColorStop(0.5, '#cbd5e1');
+  grad.addColorStop(1.0, '#94a3b8');
+  actx.fillStyle = grad;
+  actx.fillRect(0, 0, s, s);
+
+  hctx.fillStyle = '#808080';
+  hctx.fillRect(0, 0, s, s);
+  rctx.fillStyle = '#404040';
+  rctx.fillRect(0, 0, s, s);
+
+  // Circumferential brushed grain
+  for (let y = 0; y < s; y += 2) {
+    const n = (hash2d(y, 99) - 0.5) * 18;
+    actx.fillStyle = n > 0 ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)';
+    actx.fillRect(0, y, s, 2);
+    const hv = Math.round(128 + n * 2.2);
+    hctx.fillStyle = `rgb(${hv},${hv},${hv})`;
+    hctx.fillRect(0, y, s, 2);
+  }
+
+  // TIG pie-cut weld rings
+  for (const wy of [44, 108, 178]) {
+    actx.fillStyle = 'rgba(217, 119, 6, 0.35)';
+    actx.fillRect(0, wy - 3, s, 6);
+    actx.fillStyle = 'rgba(30, 58, 138, 0.35)';
+    actx.fillRect(0, wy - 1, s, 2);
+    hctx.fillStyle = '#bcbcbc';
+    hctx.fillRect(0, wy - 2, s, 4);
+  }
+
+  const set: PbrTextureSet = {
+    map: finalizeTexture(ac, true, 1, 1),
+    normalMap: finalizeNormal(hc, 2.0, 1, 1),
     roughnessMap: finalizeTexture(rc, false, 1, 1),
   };
   cache.set(key, set);
@@ -711,19 +819,37 @@ export function getBebekWearpackPbr(): PbrTextureSet {
   actx.lineWidth = 4;
   actx.stroke();
 
-  // Crisp racing numeral "01" on back diamond!
+  // Crisp racing numeral "01" on back diamond + "GARUDA" accent bar!
   actx.fillStyle = '#f8fafc';
   actx.font = 'bold 42px sans-serif';
   actx.textAlign = 'center';
   actx.textBaseline = 'middle';
   actx.fillText('01', 384, 316);
+  actx.fillStyle = '#fbbf24';
+  actx.font = 'bold 18px sans-serif';
+  actx.fillText('GARUDA', 128, 174);
+  actx.fillText('GARUDA', 384, 251);
+
+  // Subtle collarbone & rib leather seam contours
+  hctx.strokeStyle = '#2c2c2c';
+  hctx.lineWidth = 3;
+  actx.strokeStyle = 'rgba(0,0,0,0.32)';
+  actx.lineWidth = 2;
+  for (const pen of [hctx, actx]) {
+    pen.beginPath();
+    pen.moveTo(56, 98);
+    pen.quadraticCurveTo(128, 134, 200, 98);
+    pen.moveTo(312, 100);
+    pen.quadraticCurveTo(384, 134, 456, 100);
+    pen.stroke();
+  }
 
   // Lower-back ribbed leather accordion stretch panel (front & back waist)
-  for (let y = 398; y < 484; y += 12) {
+  for (let y = 398; y < 484; y += 11) {
     actx.fillStyle = '#14171f';
     actx.fillRect(58, y, 140, 6);
     actx.fillRect(310, y, 148, 6);
-    hctx.fillStyle = '#242424';
+    hctx.fillStyle = '#1d1d1d';
     hctx.fillRect(58, y, 140, 5);
     hctx.fillRect(310, y, 148, 5);
   }
@@ -748,7 +874,7 @@ export function getBebekWearpackPbr(): PbrTextureSet {
 
   const set: PbrTextureSet = {
     map: finalizeTexture(ac, true, 1, 1),
-    normalMap: finalizeNormal(hc, 2.3, 1, 1),
+    normalMap: finalizeNormal(hc, 2.8, 1, 1),
     roughnessMap: finalizeTexture(rc, false, 1, 1),
   };
   cache.set(key, set);
