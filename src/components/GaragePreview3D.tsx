@@ -69,6 +69,7 @@ export function GaragePreview3D({
   const [pose, setPose] = useState<GaragePose>('idle');
   const [preset, setPreset] = useState<GarageCameraPreset>('hero34');
   const [autoRotate, setAutoRotate] = useState(true);
+  const [riderVisible, setRiderVisible] = useState(true);
   const [tris, setTris] = useState(0);
 
   useEffect(() => {
@@ -107,6 +108,10 @@ export function GaragePreview3D({
   useEffect(() => {
     controllerRef.current?.setAutoRotate(autoRotate);
   }, [autoRotate]);
+
+  useEffect(() => {
+    controllerRef.current?.setRiderVisible(riderVisible);
+  }, [riderVisible]);
 
   const handlePreset = (next: GarageCameraPreset) => {
     setPreset(next);
@@ -164,6 +169,19 @@ export function GaragePreview3D({
             }`}
           >
             PUTAR: {autoRotate ? 'ON' : 'OFF'}
+          </button>
+
+          {/* Rider Visibility Toggle */}
+          <button
+            type="button"
+            onClick={() => setRiderVisible((v) => !v)}
+            className={`px-2.5 py-1 rounded-[8px] border text-[10px] font-bold cursor-pointer ${
+              riderVisible
+                ? 'border-[var(--hud-accent-speed)] bg-[var(--hud-accent-speed)]/20 text-[var(--hud-accent-speed)]'
+                : 'border-[var(--hud-border-glass)] bg-[var(--race-bg)]/60 text-[var(--race-white)]/75'
+            }`}
+          >
+            RIDER: {riderVisible ? 'ON' : 'OFF'}
           </button>
 
           {/* Theme Switcher */}

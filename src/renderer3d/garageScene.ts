@@ -1,5 +1,9 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { BIKE_SPECS, MELEE_ANIM_DURATION } from '../shared/physics3d';
 import type { BikeType, RacerState, TimeThemeId } from '../shared/types';
 import {
@@ -17,13 +21,14 @@ export interface GarageTurntableController {
   setTheme: (theme: TimeThemeId) => void;
   setPose: (pose: GaragePose) => void;
   setAutoRotate: (enabled: boolean) => void;
+  setRiderVisible: (visible: boolean) => void;
   setCameraPreset: (preset: GarageCameraPreset) => void;
   getTriangleCount: () => number;
   resize: () => void;
   dispose: () => void;
 }
 
-const PEDESTAL_TOP_Y = 0.08;
+const PEDESTAL_TOP_Y = 0.06;
 
 function buildStudioEnvMap(
   renderer: THREE.WebGLRenderer,
@@ -41,7 +46,7 @@ function buildStudioEnvMap(
   const skyMat = new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide });
   envScene.add(new THREE.Mesh(skyGeo, skyMat));
 
-  const panelGeo = new THREE.PlaneGeometry(16, 6);
+  const panelGeo = new THREE.PlaneGeometry(18, 6);
   const makePanel = (color: number, pos: [number, number, number]) => {
     const mat = new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide });
     const mesh = new THREE.Mesh(panelGeo, mat);
@@ -51,11 +56,12 @@ function buildStudioEnvMap(
     return mat;
   };
 
-  const p1 = makePanel(isNight ? 0x38bdf8 : isSenja ? 0xffd166 : 0xffffff, [0, 11, -6]);
-  const p2 = makePanel(isNight ? 0xe879f9 : isSenja ? 0xfb923c : 0xbae6fd, [-12, 3, 4]);
-  const p3 = makePanel(isNight ? 0xfbbf24 : isSenja ? 0xfef08a : 0xe0f2fe, [12, 3, -4]);
+  // Bright studio softbox panels for crisp metallic clearcoat reflections
+  const p1 = makePanel(isNight ? 0x93c5fd : isSenja ? 0xffd166 : 0xffffff, [0, 12, -5]);
+  const p2 = makePanel(isNight ? 0x22d3ee : isSenja ? 0xfb923c : 0xbae6fd, [-12, 3.5, 4]);
+  const p3 = makePanel(isNight ? 0xfbbf24 : isSenja ? 0xfef08a : 0xe0f2fe, [12, 3.5, -4]);
 
-  const rt = pmrem.fromScene(envScene, 0.04);
+  const rt = pmrem.fromScene(envScene, 0.035);
 
   skyGeo.dispose();
   skyMat.dispose();
@@ -111,10 +117,21 @@ function makeSyntheticRacer(bike: BikeType): RacerState {
   };
 }
 
-function countObjectTriangles(obj: THREE.Object3D): number {
+function countObjectTriangles(obj: THREE.Object3D, includeHidden = false): number {
   let tris = 0;
   obj.traverse((node) => {
+    if (!includeHidden && !node.visible) return;
     if (node instanceof THREE.Mesh) {
+      let p: THREE.Object3D | null = node;
+      let vis = true;
+      while (p) {
+        if (!p.visible) {
+          vis = false;
+          break;
+        }
+        p = p.parent;
+      }
+      if (!includeHidden && !vis) return;
       const geo = node.geometry;
       if (geo.index) {
         tris += geo.index.count / 3;
@@ -168,90 +185,121 @@ export function createGarageTurntable(
   });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.12;
+  renderer.toneMappingExposure = 1.08;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 80);
-  camera.position.set(2.9, 1.85, -3.2);
+  const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 80);
+  camera.position.set(2.35, 1.42, -2.55);
+
+  // Safe Selective HDR Bloom Composer (UnsignedByteType fallback for maximum GPU compat)
+  let composer: EffectComposer | null = null;
+  let bloomPass: UnrealBloomPass | null = null;
+  try {
+    const rt = new THREE.WebGLRenderTarget(
+      Math.max(1, canvas.clientWidth || 640),
+      Math.max(1, canvas.clientHeight || 480),
+      { type: THREE.UnsignedByteType, samples: 0 },
+    );
+    composer = new EffectComposer(renderer, rt);
+    composer.addPass(new RenderPass(scene, camera));
+    bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(Math.max(1, canvas.clientWidth || 640), Math.max(1, canvas.clientHeight || 480)),
+      0.52,
+      0.42,
+      1.02,
+    );
+    composer.addPass(bloomPass);
+    composer.addPass(new OutputPass());
+  } catch {
+    composer = null;
+    bloomPass = null;
+  }
 
   const controls = new OrbitControls(camera, canvas);
   controls.enableDamping = true;
   controls.dampingFactor = 0.08;
   controls.enablePan = false;
-  controls.minDistance = 2.0;
-  controls.maxDistance = 7.5;
+  controls.minDistance = 1.7;
+  controls.maxDistance = 6.5;
   controls.minPolarAngle = 0.18;
   controls.maxPolarAngle = Math.PI * 0.485;
-  controls.target.set(0, 0.92, 0);
+  controls.target.set(0, 0.84, 0);
   controls.autoRotate = true;
-  controls.autoRotateSpeed = 1.4;
+  controls.autoRotateSpeed = 1.35;
   controls.update();
 
-  // Studio Three-Point Lighting
-  const hemi = new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 1.15);
+  // Dramatic Studio Three-Point + Softbox Rim Lighting
+  const hemi = new THREE.HemisphereLight(0xe2e8f0, 0x0f172a, 1.05);
   scene.add(hemi);
 
-  const keyLight = new THREE.DirectionalLight(0xfff7ed, 2.4);
-  keyLight.position.set(4.5, 6.5, -4.5);
+  const keyLight = new THREE.DirectionalLight(0xfffaf0, 2.75);
+  keyLight.position.set(3.8, 6.2, -3.5);
   scene.add(keyLight);
 
-  const rimLeft = new THREE.DirectionalLight(0x22d3ee, 1.65);
-  rimLeft.position.set(-5, 3.2, 3.8);
+  const rimLeft = new THREE.DirectionalLight(0x22d3ee, 2.0);
+  rimLeft.position.set(-4.8, 2.8, 3.4);
   scene.add(rimLeft);
 
-  const rimRight = new THREE.DirectionalLight(0xfbbf24, 1.35);
-  rimRight.position.set(4.8, 2.6, 4.2);
+  const rimRight = new THREE.DirectionalLight(0xfbbf24, 1.75);
+  rimRight.position.set(4.6, 2.5, 3.8);
   scene.add(rimRight);
 
-  // Sleek Circular Showroom Pedestal + Reflective Floor
+  const backSpot = new THREE.DirectionalLight(0xf8fafc, 0.9);
+  backSpot.position.set(0, 4.5, 4.8);
+  scene.add(backSpot);
+
+  // Dark Glossy Studio Floor + Sleek Low Turntable Pedestal
   const floorGeo = new THREE.CircleGeometry(14, 48);
   floorGeo.rotateX(-Math.PI / 2);
   const floorMat = new THREE.MeshStandardMaterial({
-    color: 0x0b0f1b,
-    roughness: 0.28,
-    metalness: 0.65,
+    color: 0x080b14,
+    roughness: 0.2,
+    metalness: 0.78,
   });
   const floor = new THREE.Mesh(floorGeo, floorMat);
   floor.position.y = -0.02;
   scene.add(floor);
 
-  const pedestalGeo = new THREE.CylinderGeometry(1.75, 1.9, PEDESTAL_TOP_Y, 48);
+  const pedestalGeo = new THREE.CylinderGeometry(1.58, 1.72, PEDESTAL_TOP_Y, 48);
   const pedestalMat = new THREE.MeshStandardMaterial({
-    color: 0x1e2436,
-    roughness: 0.24,
-    metalness: 0.78,
+    color: 0x151927,
+    roughness: 0.18,
+    metalness: 0.85,
   });
   const pedestal = new THREE.Mesh(pedestalGeo, pedestalMat);
   pedestal.position.y = PEDESTAL_TOP_Y / 2;
   scene.add(pedestal);
 
-  const innerRingGeo = new THREE.RingGeometry(1.56, 1.62, 64);
+  const innerRingGeo = new THREE.RingGeometry(1.42, 1.47, 64);
   innerRingGeo.rotateX(-Math.PI / 2);
   const innerRingMat = new THREE.MeshBasicMaterial({
-    color: 0x22d3ee,
+    color: new THREE.Color(0x22d3ee).multiplyScalar(1.35),
     transparent: true,
-    opacity: 0.85,
+    opacity: 0.9,
+    toneMapped: false,
   });
   const innerRing = new THREE.Mesh(innerRingGeo, innerRingMat);
   innerRing.position.y = PEDESTAL_TOP_Y + 0.004;
   scene.add(innerRing);
 
-  const outerGlowGeo = new THREE.TorusGeometry(1.88, 0.024, 10, 64);
+  const outerGlowGeo = new THREE.TorusGeometry(1.69, 0.018, 10, 64);
   outerGlowGeo.rotateX(Math.PI / 2);
   const outerGlowMat = new THREE.MeshBasicMaterial({
-    color: 0x22d3ee,
+    color: new THREE.Color(0x22d3ee).multiplyScalar(1.45),
     transparent: true,
     opacity: 0.9,
+    toneMapped: false,
   });
   const outerGlow = new THREE.Mesh(outerGlowGeo, outerGlowMat);
-  outerGlow.position.y = 0.03;
+  outerGlow.position.y = 0.024;
   scene.add(outerGlow);
 
   // State
   let currentBike: BikeType = initialBike;
   let currentTheme: TimeThemeId = initialTheme;
   let currentPose: GaragePose = 'idle';
+  let riderVisible = true;
   let poseTimer = 0;
   let activeRig: BikeRig3D | null = null;
   let synthetic = makeSyntheticRacer(initialBike);
@@ -263,6 +311,12 @@ export function createGarageTurntable(
   let elapsed = 0;
   let disposed = false;
 
+  const refreshTris = () => {
+    if (!activeRig) return;
+    activeTris = countObjectTriangles(activeRig.modelGroup, false);
+    onTriangleUpdate?.(activeTris);
+  };
+
   const applyTheme = (theme: TimeThemeId) => {
     currentTheme = theme;
     const isNight = theme === 'malam';
@@ -271,51 +325,54 @@ export function createGarageTurntable(
     if (skyTex) skyTex.dispose();
     skyTex = createSkyDomeTexture(theme);
     scene.background = skyTex;
-    scene.fog = new THREE.FogExp2(isNight ? 0x090d1a : isSenja ? 0x2b193d : 0xc7e3fa, 0.038);
+    scene.fog = new THREE.FogExp2(isNight ? 0x070a14 : isSenja ? 0x241634 : 0xc7e3fa, 0.042);
 
     if (envRT) envRT.dispose();
     envRT = buildStudioEnvMap(renderer, theme);
     scene.environment = envRT.texture;
 
     if (isNight) {
-      hemi.intensity = 1.1;
+      hemi.intensity = 1.05;
       hemi.color.setHex(0xdbeafe);
-      keyLight.color.setHex(0xfff7ed);
-      keyLight.intensity = 2.35;
+      keyLight.color.setHex(0xfffaf0);
+      keyLight.intensity = 2.7;
       rimLeft.color.setHex(0x22d3ee);
-      rimLeft.intensity = 1.75;
-      rimRight.color.setHex(0xe879f9);
-      rimRight.intensity = 1.2;
-      floorMat.color.setHex(0x0b0f1b);
-      pedestalMat.color.setHex(0x1b2133);
-      innerRingMat.color.setHex(0x22d3ee);
-      outerGlowMat.color.setHex(0x22d3ee);
+      rimLeft.intensity = 2.1;
+      rimRight.color.setHex(0xfbbf24);
+      rimRight.intensity = 1.6;
+      floorMat.color.setHex(0x080b14);
+      pedestalMat.color.setHex(0x151927);
+      innerRingMat.color.setHex(0x22d3ee).multiplyScalar(1.35);
+      outerGlowMat.color.setHex(0x22d3ee).multiplyScalar(1.45);
+      if (bloomPass) bloomPass.strength = 0.52;
     } else if (isSenja) {
       hemi.intensity = 1.25;
       hemi.color.setHex(0xffedd5);
       keyLight.color.setHex(0xfde68a);
-      keyLight.intensity = 2.7;
+      keyLight.intensity = 2.85;
       rimLeft.color.setHex(0xfb923c);
-      rimLeft.intensity = 1.6;
+      rimLeft.intensity = 1.75;
       rimRight.color.setHex(0xfbbf24);
-      rimRight.intensity = 1.3;
-      floorMat.color.setHex(0x1f172a);
-      pedestalMat.color.setHex(0x2b233a);
-      innerRingMat.color.setHex(0xfbbf24);
-      outerGlowMat.color.setHex(0xfb923c);
+      rimRight.intensity = 1.45;
+      floorMat.color.setHex(0x1b1426);
+      pedestalMat.color.setHex(0x272036);
+      innerRingMat.color.setHex(0xfbbf24).multiplyScalar(1.3);
+      outerGlowMat.color.setHex(0xfb923c).multiplyScalar(1.35);
+      if (bloomPass) bloomPass.strength = 0.44;
     } else {
       hemi.intensity = 1.6;
       hemi.color.setHex(0xf0f9ff);
       keyLight.color.setHex(0xffffff);
-      keyLight.intensity = 2.6;
+      keyLight.intensity = 2.65;
       rimLeft.color.setHex(0x38bdf8);
-      rimLeft.intensity = 1.05;
+      rimLeft.intensity = 1.15;
       rimRight.color.setHex(0xfef08a);
-      rimRight.intensity = 0.9;
+      rimRight.intensity = 0.95;
       floorMat.color.setHex(0x334155);
       pedestalMat.color.setHex(0x1e293b);
-      innerRingMat.color.setHex(0x0ea5e9);
-      outerGlowMat.color.setHex(0xfbbf24);
+      innerRingMat.color.setHex(0x0ea5e9).multiplyScalar(1.1);
+      outerGlowMat.color.setHex(0xfbbf24).multiplyScalar(1.15);
+      if (bloomPass) bloomPass.strength = 0.25;
     }
   };
 
@@ -329,23 +386,22 @@ export function createGarageTurntable(
     const spec = BIKE_SPECS[bike];
     const rig = createProceduralBikeRig(bike, spec.color, undefined, true);
     rig.root.position.set(0, PEDESTAL_TOP_Y, 0);
-    // Slight showroom lift on blob shadow so it never z-fights pedestal top
-    rig.blobShadow.position.y = 0.015;
+    rig.blobShadow.position.y = 0.012;
+    rig.riderGroup.visible = riderVisible;
     scene.add(rig.root);
     activeRig = rig;
     synthetic = makeSyntheticRacer(bike);
-    activeTris = countObjectTriangles(rig.modelGroup);
-    onTriangleUpdate?.(activeTris);
+    refreshTris();
   };
 
   const setCameraPreset = (preset: GarageCameraPreset) => {
-    controls.target.set(0, 0.92, 0);
+    controls.target.set(0, 0.84, 0);
     if (preset === 'hero34') {
-      camera.position.set(2.9, 1.85, -3.2);
+      camera.position.set(2.35, 1.42, -2.55);
     } else if (preset === 'chaseBack') {
-      camera.position.set(0.0, 1.68, 3.85);
+      camera.position.set(0.0, 1.45, 3.15);
     } else {
-      camera.position.set(3.8, 1.28, 0.15);
+      camera.position.set(3.15, 1.15, 0.12);
     }
     controls.update();
   };
@@ -356,9 +412,18 @@ export function createGarageTurntable(
     const w = parent ? parent.clientWidth : window.innerWidth;
     const h = parent ? parent.clientHeight : window.innerHeight;
     if (w <= 0 || h <= 0) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    renderer.setPixelRatio(dpr);
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
+    if (composer) {
+      composer.setPixelRatio(dpr);
+      composer.setSize(w, h);
+    }
+    if (bloomPass) {
+      bloomPass.setSize(w, h);
+    }
   };
 
   applyTheme(initialTheme);
@@ -378,7 +443,7 @@ export function createGarageTurntable(
       synthetic.nosTier = currentPose === 'nos' ? 3 : 0;
       synthetic.nitroTimer = currentPose === 'nos' ? 1 : 0;
       synthetic.finished = currentPose === 'finish';
-      synthetic.steer = currentPose === 'idle' ? Math.sin(elapsed * 0.7) * 0.08 : 0;
+      synthetic.steer = currentPose === 'idle' ? Math.sin(elapsed * 0.7) * 0.06 : 0;
 
       if (currentPose === 'punch') {
         const cycle = poseTimer % 1.0;
@@ -396,14 +461,20 @@ export function createGarageTurntable(
       }
 
       updateBikeRigAnimation(activeRig, synthetic, dt, elapsed, currentTheme === 'malam');
-      // Subtle ring pulse matching NOS overdrive
-      const pulse = currentPose === 'nos' ? 0.75 + Math.sin(elapsed * 10) * 0.25 : 0.72 + Math.sin(elapsed * 2.4) * 0.14;
+      const pulse =
+        currentPose === 'nos'
+          ? 0.78 + Math.sin(elapsed * 10) * 0.22
+          : 0.76 + Math.sin(elapsed * 2.2) * 0.14;
       innerRingMat.opacity = pulse;
       outerGlowMat.opacity = pulse;
     }
 
     controls.update();
-    renderer.render(scene, camera);
+    if (composer) {
+      composer.render();
+    } else {
+      renderer.render(scene, camera);
+    }
   };
 
   rafId = requestAnimationFrame(animate);
@@ -422,6 +493,13 @@ export function createGarageTurntable(
     setAutoRotate: (enabled) => {
       controls.autoRotate = enabled;
     },
+    setRiderVisible: (visible) => {
+      riderVisible = visible;
+      if (activeRig) {
+        activeRig.riderGroup.visible = visible;
+        refreshTris();
+      }
+    },
     setCameraPreset,
     getTriangleCount: () => activeTris,
     resize,
@@ -436,6 +514,7 @@ export function createGarageTurntable(
       }
       if (envRT) envRT.dispose();
       if (skyTex) skyTex.dispose();
+      if (composer) composer.dispose();
       floorGeo.dispose();
       floorMat.dispose();
       pedestalGeo.dispose();
