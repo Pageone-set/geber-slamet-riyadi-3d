@@ -11,6 +11,7 @@ import {
   updateBikeRigAnimation,
   type BikeRig3D,
 } from './bikeBuilder';
+import { getStudioFloorPbr } from './materials/pbrMaterials';
 import { createSkyDomeTexture } from './textures';
 
 export type GaragePose = 'idle' | 'nos' | 'punch' | 'kick' | 'finish';
@@ -160,12 +161,15 @@ function disposeObjectTree(obj: THREE.Object3D): void {
         if (!m || disposedMats.has(m)) continue;
         disposedMats.add(m);
         for (const val of Object.values(m)) {
-          if (val instanceof THREE.Texture && !disposedTex.has(val)) {
+          if (val instanceof THREE.Texture && !val.userData['shared'] && !disposedTex.has(val)) {
             disposedTex.add(val);
             val.dispose();
           }
         }
-        m.dispose();
+        // Only dispose per-rig materials (not shared cached PBR MAT.* instances)
+        if (!m.userData['shared']) {
+          m.dispose();
+        }
       }
     }
   });
@@ -237,25 +241,31 @@ export function createGarageTurntable(
   keyLight.position.set(3.8, 6.2, -3.5);
   scene.add(keyLight);
 
-  const rimLeft = new THREE.DirectionalLight(0x22d3ee, 2.0);
-  rimLeft.position.set(-4.8, 2.8, 3.4);
+  // Raised tighter rim lights so highlights kiss bike fairings & chrome instead of flooding floor
+  const rimLeft = new THREE.DirectionalLight(0x22d3ee, 1.35);
+  rimLeft.position.set(-4.2, 4.8, 2.8);
   scene.add(rimLeft);
 
-  const rimRight = new THREE.DirectionalLight(0xfbbf24, 1.75);
-  rimRight.position.set(4.6, 2.5, 3.8);
+  const rimRight = new THREE.DirectionalLight(0xfbbf24, 1.25);
+  rimRight.position.set(4.2, 4.6, 3.0);
   scene.add(rimRight);
 
   const backSpot = new THREE.DirectionalLight(0xf8fafc, 0.9);
-  backSpot.position.set(0, 4.5, 4.8);
+  backSpot.position.set(0, 5.2, 4.6);
   scene.add(backSpot);
 
-  // Dark Glossy Studio Floor + Sleek Low Turntable Pedestal
+  // Textured PBR Dark Concrete/Asphalt Studio Floor + Sleek Low Turntable Pedestal
+  const floorPbr = getStudioFloorPbr();
   const floorGeo = new THREE.CircleGeometry(14, 48);
   floorGeo.rotateX(-Math.PI / 2);
   const floorMat = new THREE.MeshStandardMaterial({
-    color: 0x05070e,
-    roughness: 0.28,
-    metalness: 0.58,
+    color: 0x6b7280,
+    map: floorPbr.map,
+    normalMap: floorPbr.normalMap,
+    normalScale: new THREE.Vector2(0.55, 0.55),
+    roughnessMap: floorPbr.roughnessMap,
+    roughness: 0.72,
+    metalness: 0.28,
   });
   const floor = new THREE.Mesh(floorGeo, floorMat);
   floor.position.y = -0.02;
@@ -263,9 +273,9 @@ export function createGarageTurntable(
 
   const pedestalGeo = new THREE.CylinderGeometry(1.58, 1.72, PEDESTAL_TOP_Y, 48);
   const pedestalMat = new THREE.MeshStandardMaterial({
-    color: 0x10131e,
-    roughness: 0.24,
-    metalness: 0.78,
+    color: 0x161a26,
+    roughness: 0.42,
+    metalness: 0.72,
   });
   const pedestal = new THREE.Mesh(pedestalGeo, pedestalMat);
   pedestal.position.y = PEDESTAL_TOP_Y / 2;
@@ -337,42 +347,42 @@ export function createGarageTurntable(
       keyLight.color.setHex(0xfffaf0);
       keyLight.intensity = 2.65;
       rimLeft.color.setHex(0x22d3ee);
-      rimLeft.intensity = 1.35;
+      rimLeft.intensity = 1.25;
       rimRight.color.setHex(0xfbbf24);
-      rimRight.intensity = 1.25;
-      floorMat.color.setHex(0x05070e);
-      pedestalMat.color.setHex(0x10131e);
-      innerRingMat.color.setHex(0x22d3ee).multiplyScalar(1.05);
-      outerGlowMat.color.setHex(0x22d3ee).multiplyScalar(1.12);
-      if (bloomPass) bloomPass.strength = 0.48;
+      rimRight.intensity = 1.15;
+      floorMat.color.setHex(0x7c8599);
+      pedestalMat.color.setHex(0x161a26);
+      innerRingMat.color.setHex(0x22d3ee).multiplyScalar(1.0);
+      outerGlowMat.color.setHex(0x22d3ee).multiplyScalar(1.08);
+      if (bloomPass) bloomPass.strength = 0.44;
     } else if (isSenja) {
       hemi.intensity = 1.25;
       hemi.color.setHex(0xffedd5);
       keyLight.color.setHex(0xfde68a);
       keyLight.intensity = 2.85;
       rimLeft.color.setHex(0xfb923c);
-      rimLeft.intensity = 1.75;
+      rimLeft.intensity = 1.45;
       rimRight.color.setHex(0xfbbf24);
-      rimRight.intensity = 1.45;
-      floorMat.color.setHex(0x1b1426);
+      rimRight.intensity = 1.25;
+      floorMat.color.setHex(0x9a89a8);
       pedestalMat.color.setHex(0x272036);
-      innerRingMat.color.setHex(0xfbbf24).multiplyScalar(1.3);
-      outerGlowMat.color.setHex(0xfb923c).multiplyScalar(1.35);
-      if (bloomPass) bloomPass.strength = 0.44;
+      innerRingMat.color.setHex(0xfbbf24).multiplyScalar(1.2);
+      outerGlowMat.color.setHex(0xfb923c).multiplyScalar(1.25);
+      if (bloomPass) bloomPass.strength = 0.4;
     } else {
       hemi.intensity = 1.6;
       hemi.color.setHex(0xf0f9ff);
       keyLight.color.setHex(0xffffff);
       keyLight.intensity = 2.65;
       rimLeft.color.setHex(0x38bdf8);
-      rimLeft.intensity = 1.15;
+      rimLeft.intensity = 1.0;
       rimRight.color.setHex(0xfef08a);
-      rimRight.intensity = 0.95;
-      floorMat.color.setHex(0x334155);
+      rimRight.intensity = 0.85;
+      floorMat.color.setHex(0xcbd5e1);
       pedestalMat.color.setHex(0x1e293b);
-      innerRingMat.color.setHex(0x0ea5e9).multiplyScalar(1.1);
-      outerGlowMat.color.setHex(0xfbbf24).multiplyScalar(1.15);
-      if (bloomPass) bloomPass.strength = 0.25;
+      innerRingMat.color.setHex(0x0ea5e9).multiplyScalar(1.05);
+      outerGlowMat.color.setHex(0xfbbf24).multiplyScalar(1.1);
+      if (bloomPass) bloomPass.strength = 0.22;
     }
   };
 

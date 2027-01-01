@@ -1,4 +1,11 @@
 import * as THREE from 'three';
+import {
+  getBrakeDiscPbr,
+  getBrushedMetalPbr,
+  getCarbonFiberPbr,
+  getStitchedSeatPbr,
+  getTireTreadPbr,
+} from './materials/pbrMaterials';
 
 export interface BikeAnchors {
   seatPos: [number, number, number];
@@ -11,21 +18,80 @@ export interface BikeAnchors {
   elbowOutX: number;
 }
 
+const TIRE_PBR = getTireTreadPbr();
+const DISC_PBR = getBrakeDiscPbr();
+const CARBON_PBR = getCarbonFiberPbr();
+const SEAT_PBR = getStitchedSeatPbr();
+const ALU_PBR = getBrushedMetalPbr('#525d6e', 16);
+const BRONZE_PBR = getBrushedMetalPbr('#9c7942', 14);
+const STEEL_PBR = getBrushedMetalPbr('#7b8798', 12);
+
 export const MAT = {
-  tire: new THREE.MeshStandardMaterial({ color: 0x12151c, roughness: 0.88, metalness: 0.06 }),
+  tire: new THREE.MeshStandardMaterial({
+    map: TIRE_PBR.map,
+    normalMap: TIRE_PBR.normalMap,
+    normalScale: new THREE.Vector2(0.85, 0.85),
+    roughnessMap: TIRE_PBR.roughnessMap,
+    roughness: 0.92,
+    metalness: 0.06,
+  }),
   whitewall: new THREE.MeshStandardMaterial({ color: 0xfef9e7, roughness: 0.56, metalness: 0.05 }),
-  chrome: new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.14, metalness: 0.94 }),
-  gold: new THREE.MeshStandardMaterial({ color: 0xd4a12a, roughness: 0.22, metalness: 0.88 }),
-  goldBright: new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.18, metalness: 0.9 }),
-  darkMetal: new THREE.MeshStandardMaterial({ color: 0x202430, roughness: 0.44, metalness: 0.72 }),
-  steel: new THREE.MeshStandardMaterial({ color: 0x717d8e, roughness: 0.34, metalness: 0.84 }),
-  engineAlu: new THREE.MeshStandardMaterial({ color: 0x4b5563, roughness: 0.38, metalness: 0.76 }),
-  bronzeCase: new THREE.MeshStandardMaterial({ color: 0x8f6f3e, roughness: 0.34, metalness: 0.78 }),
-  caliperRed: new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.28, metalness: 0.52 }),
-  caliperGold: new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.24, metalness: 0.8 }),
-  seat: new THREE.MeshStandardMaterial({ color: 0x181b24, roughness: 0.76, metalness: 0.08 }),
-  shockYellow: new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.26, metalness: 0.56 }),
-  carbon: new THREE.MeshStandardMaterial({ color: 0x14171f, roughness: 0.32, metalness: 0.52 }),
+  chrome: new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.14, metalness: 0.95 }),
+  gold: new THREE.MeshStandardMaterial({ color: 0xd4a12a, roughness: 0.22, metalness: 0.9 }),
+  goldBright: new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.18, metalness: 0.92 }),
+  darkMetal: new THREE.MeshStandardMaterial({ color: 0x202430, roughness: 0.42, metalness: 0.74 }),
+  steel: new THREE.MeshStandardMaterial({
+    map: STEEL_PBR.map,
+    normalMap: STEEL_PBR.normalMap,
+    normalScale: new THREE.Vector2(0.45, 0.45),
+    roughnessMap: STEEL_PBR.roughnessMap,
+    roughness: 0.36,
+    metalness: 0.84,
+  }),
+  engineAlu: new THREE.MeshStandardMaterial({
+    map: ALU_PBR.map,
+    normalMap: ALU_PBR.normalMap,
+    normalScale: new THREE.Vector2(0.6, 0.6),
+    roughnessMap: ALU_PBR.roughnessMap,
+    roughness: 0.4,
+    metalness: 0.78,
+  }),
+  bronzeCase: new THREE.MeshStandardMaterial({
+    map: BRONZE_PBR.map,
+    normalMap: BRONZE_PBR.normalMap,
+    normalScale: new THREE.Vector2(0.55, 0.55),
+    roughnessMap: BRONZE_PBR.roughnessMap,
+    roughness: 0.32,
+    metalness: 0.82,
+  }),
+  brakeDisc: new THREE.MeshStandardMaterial({
+    map: DISC_PBR.map,
+    normalMap: DISC_PBR.normalMap,
+    normalScale: new THREE.Vector2(0.9, 0.9),
+    roughnessMap: DISC_PBR.roughnessMap,
+    roughness: 0.32,
+    metalness: 0.92,
+    side: THREE.DoubleSide,
+  }),
+  caliperRed: new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.26, metalness: 0.55 }),
+  caliperGold: new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.22, metalness: 0.82 }),
+  seat: new THREE.MeshStandardMaterial({
+    map: SEAT_PBR.map,
+    normalMap: SEAT_PBR.normalMap,
+    normalScale: new THREE.Vector2(0.8, 0.8),
+    roughnessMap: SEAT_PBR.roughnessMap,
+    roughness: 0.86,
+    metalness: 0.08,
+  }),
+  shockYellow: new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.24, metalness: 0.58 }),
+  carbon: new THREE.MeshStandardMaterial({
+    map: CARBON_PBR.map,
+    normalMap: CARBON_PBR.normalMap,
+    normalScale: new THREE.Vector2(0.75, 0.75),
+    roughnessMap: CARBON_PBR.roughnessMap,
+    roughness: 0.34,
+    metalness: 0.42,
+  }),
   hose: new THREE.MeshStandardMaterial({ color: 0x161920, roughness: 0.68, metalness: 0.12 }),
   windscreenTint: new THREE.MeshPhysicalMaterial({
     color: 0x1e293b,
@@ -61,6 +127,11 @@ export const MAT = {
     toneMapped: false,
   }),
 };
+
+// Protect shared singleton materials from per-rig disposal when switching bikes in Garage!
+for (const mat of Object.values(MAT)) {
+  mat.userData['shared'] = true;
+}
 
 /**
  * Smooth rounded rectangle THREE.Shape (zero boxy silhouettes).
@@ -178,7 +249,28 @@ export function buildSculptedLimbGeo(
     new THREE.Vector2(rTop, half - len * 0.04),
     new THREE.Vector2(0.0, half),
   ];
+  // V-tapered athletic 1:6 torso helper (phiStart = -PI/2 puts u=0.25 front +Z, u=0.75 back -Z!)
   return new THREE.LatheGeometry(pts, radialSegs);
+}
+
+/**
+ * V-tapered athletic 1:6 torso with clean centered UV seam:
+ * phiStart = -PI/2 maps u = 0.25 to +Z (front chest), u = 0.75 to -Z (center back)!
+ */
+export function buildAthleticTorsoGeo(): THREE.LatheGeometry {
+  const pts: THREE.Vector2[] = [
+    new THREE.Vector2(0.0, 0.0),
+    new THREE.Vector2(0.145, 0.02),
+    new THREE.Vector2(0.14, 0.14),
+    new THREE.Vector2(0.165, 0.28),
+    new THREE.Vector2(0.198, 0.42),
+    new THREE.Vector2(0.184, 0.5),
+    new THREE.Vector2(0.09, 0.53),
+    new THREE.Vector2(0.0, 0.53),
+  ];
+  const geo = new THREE.LatheGeometry(pts, 20, -Math.PI / 2, Math.PI * 2);
+  geo.scale(1.06, 1.0, 0.72);
+  return geo;
 }
 
 /**
@@ -333,19 +425,14 @@ export function buildSportWheel(
     }
   }
 
-  // Brake disc rotor + inner carrier ring
+  // Drilled vented brake disc rotor PBR + inner carrier ring
   const discOuter = radius * 0.48;
   const discInner = radius * 0.25;
-  const discGeo = new THREE.RingGeometry(discInner, discOuter, 22);
+  const discGeo = new THREE.RingGeometry(discInner, discOuter, 24);
   discGeo.rotateY(Math.PI / 2);
-  const discMat = MAT.chrome;
-  const disc = new THREE.Mesh(discGeo, discMat);
+  const disc = new THREE.Mesh(discGeo, MAT.brakeDisc);
   disc.position.x = -tireTube * 0.86;
   g.add(disc);
-  const discBack = disc.clone();
-  discBack.rotation.y = Math.PI;
-  discBack.position.x = -tireTube * 0.87;
-  g.add(discBack);
 
   const carrierGeo = new THREE.TorusGeometry(discInner, 0.014, 6, 16);
   carrierGeo.rotateY(Math.PI / 2);

@@ -23,20 +23,21 @@ flowchart LR
 
 ---
 
-## Tahap 1 — 4 Rider Hybrid 1:6, 4 Motor Mekanik & Garasi 3D 360° 🔄 *(Aktif Sekarang)*
-**Target:** Aset pahlawan utama (rider & motor) terlihat tajam dari jarak dekat maupun kamera chase, lalu bisa diputar 360° langsung di browser.
-- [x] Perkaya tekstur pakaian prosedural (`createRiderOutfitTexture`) + tambahkan tekstur **syal Batik Solo** (`createBatikScarfTexture`) di `src/renderer3d/textures.ts`.
-- [x] Upgrade `src/renderer3d/bikeBuilder.ts` (**0 `BoxGeometry`**):
-  - **Roda & Rem:** kaliper rem metalik, *axle nut caps*, dan ban *whitewall* khusus `vespa`.
-  - **Inti Mekanik:** *crankcase*, blok silinder miring dengan 5 sirip pendingin, radiator depan + selang pendingin, *footpeg*, rantai + gir belakang (`sport`/`bebek`), *triple clamp*, tuas rem/kopling, panel speedometer, *tail-tidy*.
-  - **Detail Spesifik per Kelas:** *windscreen* transparan (`sport`/`matic`), proyektor lampu ganda, *twin yellow coilover shocks* + tabung gas (`bebek`), *beading* krom, *springer fork* & kisi tepong + ban serep *whitewall* (`vespa`).
-  - **Rider 2-Segmen (1:6 Hybrid *Lokal Road Rash*):** sendi siku (`leftElbow`/`rightElbow`) & lutut (`leftKnee`/`rightKnee`) tertekuk natural sehingga tangan menggenggam stang & kaki menapak *footpeg*; layering hoodie/rompi denim (`sport`), *sling bag* + pita cyan (`matic`), *speed hump* + *knee sliders* (`bebek`), parka olive + syal Batik Solo (`vespa`).
-  - **Animasi:** *jab* pukul dengan siku melurus, tendang samping dengan lutut melurus, selebrasi finish, kibaran syal/pita halus di *idle* maupun kecepatan tinggi.
-- [x] Bangun **Garasi 3D 360° Turntable** (`src/renderer3d/garageScene.ts` + `src/components/GaragePreview3D.tsx`) yang diakses dari tombol **`INSPEKSI GARASI 3D 360°`** di `LobbyScreen.tsx`:
-  - Orbit 360° (`OrbitControls` + damping + auto-rotate), zoom, 3 preset kamera (`3/4 Depan`, `Kamera Balap`, `Samping`), 3 tema waktu (`Malam`/`Senja`/`Pagi`), 5 pose (`Idle`, `NOS`, `Pukul`, `Tendang`, `Finish`), info jumlah segitiga *real-time*, dan kartu stat 4 motor.
-- [x] Verifikasi (`typecheck`, `test`, `build`, `0 BoxGeometry`, `0 raw hex`, CSP/DO check), commit & push Tahap 1 ke GitHub, deploy ke Cloudflare Workers.
+## Tahap 1 — 4 Rider Hybrid 1:6, 4 Motor Mekanik & Garasi 3D 360° 🔄 *(Aktif — Dipecah per Unit)*
+**Target:** Memecah seluruh motor & rider menjadi **1 file per unit** + **True PBR Material Forge** (`map + Sobel normalMap + roughnessMap`), lalu memoles detail satu per satu hingga tiap unit disetujui di Garasi 3D 360°.
+- **Task 1A (`Bebek Road Race` + `Joki Road Race` + PBR Forge) ✅ *(Selesai di rilis ini)*:**
+  - `src/renderer3d/materials/pbrMaterials.ts` (floor concrete/wet-sheen, tire V-tread, drilled brake disc, 2×2 carbon twill, brushed alu/bronze/steel, stitched seat, metallic Bebek fairing, aero helmet, 512px `"01"` leather wearpack + limbs).
+  - Split modular: `src/renderer3d/bikes/{bebek,matic,sport,vespa}Bike.ts` & `src/renderer3d/riders/{riderShared,bebekRider,maticRider,sportRider,vespaRider}.ts`.
+  - Deep polish `bebekBike.ts` (batok V runcing Ayam-Jago, reflektor + LED diamond + sein amber, belly carbon, livery fairing PBR, disc bor, muffler karbon) & `bebekRider.ts` (helm PBR + visor dark iridium + lip amber tipis, wearpack PBR `"01"` depan/belakang, armor bahu/siku/lutut karbon, boot balap lengkap).
+  - Lantai studio `garageScene.ts` PBR concrete + *rim light* terangkat.
+- **Task 1B (`Matic Bore-Up` + `Sunmori Techwear`) ⏳ *(Berikutnya setelah ACC 1A)*:**
+  - Sculpt depan NMAX bersudut tegas, panel pearl-white/champagne-gold PBR ber-panel-line, tekstur ripstop windbreaker 512px + tas selempang PBR.
+- **Task 1C (`Sport 250 / Herex` + `Streetfighter Cakil`) ⏳:**
+  - Tanduk banteng emas meruncing, fairing karbon/livery PBR, tekstur rompi denim tenun 512px + emblem banteng emas PBR + otot lengan bertekstur.
+- **Task 1D (`Vespa 2-Tak Modif` + `Scooterist Bogo Solo`) ⏳:**
+  - Framing open-face & pencahayaan wajah, cat olive metalik ber-panel-line + jok jahit PBR, tekstur parka kanvas 512px + lipatan kain Batik Solo PBR.
 
-> **🛑 GERBANG ACC TAHAP 1:** Berhenti di sini dan minta umpan balik pengguna setelah mencoba **Garasi 3D 360°**. Jangan mulai Tahap 2 sebelum Tahap 1 disetujui!
+> **🛑 GERBANG ACC TAHAP 1A–1D:** Minta persetujuan pengguna per unit sebelum lanjut ke Tahap 2 (8 Hero Landmarks Diorama)!
 
 ---
 
