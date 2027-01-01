@@ -1,0 +1,60 @@
+:root {
+  /* Layer 1: Primitive Tokens (raw values — single source of truth!) */
+  --p-ink: #1a1210;
+  --p-paper: #fff7e1;
+  --p-asphalt: #262936;
+  --p-night: #0f1220;
+  --p-slate: #32374c;
+  --p-yellow: #ffd000;
+  --p-amber-400: #fbbf24;
+  --p-orange: #ff6a00;
+  --p-red: #e62e2d;
+  --p-red-dark: #a61515;
+  --p-teal: #14b8a6;
+  --p-cyan-400: #22d3ee;
+  --p-magenta-500: #e879f9;
+  --p-blue: #2563eb;
+  --p-green: #22c55e;
+  --p-purple: #7c3aed;
+  --p-white: #ffffff;
+  --p-glass-dark: rgba(15, 18, 32, 0.72);
+  --p-glass-border: rgba(255, 255, 255, 0.22);
+
+  /* Layer 2: Semantic Tokens */
+  --race-ink: var(--p-ink);
+  --race-paper: var(--p-paper);
+  --race-bg: var(--p-night);
+  --race-surface: var(--p-slate);
+  --race-yellow: var(--p-yellow);
+  --race-orange: var(--p-orange);
+  --race-red: var(--p-red);
+  --race-red-dark: var(--p-red-dark);
+  --race-teal: var(--p-teal);
+  --race-blue: var(--p-blue);
+  --race-green: var(--p-green);
+  --race-purple: var(--p-purple);
+  --race-white: var(--p-white);
+
+  --hud-accent-speed: var(--p-cyan-400);
+  --hud-accent-nos-1: var(--p-cyan-400);
+  --hud-accent-nos-2: var(--p-orange);
+  --hud-accent-nos-3: var(--p-magenta-500);
+  --hud-accent-combat: var(--p-red);
+  --hud-heritage-warm: var(--p-amber-400);
+  --hud-surface-glass: var(--p-glass-dark);
+  --hud-border-glass: var(--p-glass-border);
+
+  /* Layer 3: Component Tokens */
+  --speedo-ring-active: var(--hud-accent-speed);
+  --speedo-numeral-font: var(--font-display);
+  --btn-strike-bg: var(--hud-accent-combat);
+  --btn-nos-ready-bg: var(--hud-accent-nos-1);
+
+  --race-border: 3px solid var(--race-ink);
+  --race-shadow: 4px 4px 0px var(--race-ink);
+  --race-shadow-sm: 2px 2px 0px var(--race-ink);
+  --race-shadow-lg: 6px 6px 0px var(--race-ink);
+
+  --font-display: 'Bangers', Impact, system-ui, sans-serif;
+  --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+}
