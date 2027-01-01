@@ -253,9 +253,9 @@ export function createGarageTurntable(
   const floorGeo = new THREE.CircleGeometry(14, 48);
   floorGeo.rotateX(-Math.PI / 2);
   const floorMat = new THREE.MeshStandardMaterial({
-    color: 0x080b14,
-    roughness: 0.2,
-    metalness: 0.78,
+    color: 0x05070e,
+    roughness: 0.28,
+    metalness: 0.58,
   });
   const floor = new THREE.Mesh(floorGeo, floorMat);
   floor.position.y = -0.02;
@@ -263,32 +263,32 @@ export function createGarageTurntable(
 
   const pedestalGeo = new THREE.CylinderGeometry(1.58, 1.72, PEDESTAL_TOP_Y, 48);
   const pedestalMat = new THREE.MeshStandardMaterial({
-    color: 0x151927,
-    roughness: 0.18,
-    metalness: 0.85,
+    color: 0x10131e,
+    roughness: 0.24,
+    metalness: 0.78,
   });
   const pedestal = new THREE.Mesh(pedestalGeo, pedestalMat);
   pedestal.position.y = PEDESTAL_TOP_Y / 2;
   scene.add(pedestal);
 
-  const innerRingGeo = new THREE.RingGeometry(1.42, 1.47, 64);
+  const innerRingGeo = new THREE.RingGeometry(1.42, 1.46, 64);
   innerRingGeo.rotateX(-Math.PI / 2);
   const innerRingMat = new THREE.MeshBasicMaterial({
-    color: new THREE.Color(0x22d3ee).multiplyScalar(1.35),
+    color: new THREE.Color(0x22d3ee).multiplyScalar(1.05),
     transparent: true,
-    opacity: 0.9,
+    opacity: 0.72,
     toneMapped: false,
   });
   const innerRing = new THREE.Mesh(innerRingGeo, innerRingMat);
   innerRing.position.y = PEDESTAL_TOP_Y + 0.004;
   scene.add(innerRing);
 
-  const outerGlowGeo = new THREE.TorusGeometry(1.69, 0.018, 10, 64);
+  const outerGlowGeo = new THREE.TorusGeometry(1.69, 0.015, 10, 64);
   outerGlowGeo.rotateX(Math.PI / 2);
   const outerGlowMat = new THREE.MeshBasicMaterial({
-    color: new THREE.Color(0x22d3ee).multiplyScalar(1.45),
+    color: new THREE.Color(0x22d3ee).multiplyScalar(1.12),
     transparent: true,
-    opacity: 0.9,
+    opacity: 0.76,
     toneMapped: false,
   });
   const outerGlow = new THREE.Mesh(outerGlowGeo, outerGlowMat);
@@ -332,19 +332,19 @@ export function createGarageTurntable(
     scene.environment = envRT.texture;
 
     if (isNight) {
-      hemi.intensity = 1.05;
+      hemi.intensity = 1.02;
       hemi.color.setHex(0xdbeafe);
       keyLight.color.setHex(0xfffaf0);
-      keyLight.intensity = 2.7;
+      keyLight.intensity = 2.65;
       rimLeft.color.setHex(0x22d3ee);
-      rimLeft.intensity = 2.1;
+      rimLeft.intensity = 1.35;
       rimRight.color.setHex(0xfbbf24);
-      rimRight.intensity = 1.6;
-      floorMat.color.setHex(0x080b14);
-      pedestalMat.color.setHex(0x151927);
-      innerRingMat.color.setHex(0x22d3ee).multiplyScalar(1.35);
-      outerGlowMat.color.setHex(0x22d3ee).multiplyScalar(1.45);
-      if (bloomPass) bloomPass.strength = 0.52;
+      rimRight.intensity = 1.25;
+      floorMat.color.setHex(0x05070e);
+      pedestalMat.color.setHex(0x10131e);
+      innerRingMat.color.setHex(0x22d3ee).multiplyScalar(1.05);
+      outerGlowMat.color.setHex(0x22d3ee).multiplyScalar(1.12);
+      if (bloomPass) bloomPass.strength = 0.48;
     } else if (isSenja) {
       hemi.intensity = 1.25;
       hemi.color.setHex(0xffedd5);

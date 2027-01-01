@@ -98,6 +98,90 @@ export function buildCurvedTube(
 }
 
 /**
+ * Build a wide flat cloth/silk ribbon along a Catmull-Rom curve with proper UVs
+ * (replaces stiff round worm tubes for scarves & cyber ribbons!).
+ */
+export function buildFlatRibbon(
+  pts: [number, number, number][],
+  widthStart: number,
+  widthEnd: number,
+  mat: THREE.Material,
+  segs = 14,
+): THREE.Mesh {
+  const curve = new THREE.CatmullRomCurve3(pts.map(([x, y, z]) => new THREE.Vector3(x, y, z)));
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
+  const upHint = new THREE.Vector3(0, 1, 0);
+
+  for (let i = 0; i <= segs; i += 1) {
+    const t = i / segs;
+    const p = curve.getPoint(t);
+    const tangent = curve.getTangent(t).normalize();
+    let side = new THREE.Vector3().crossVectors(tangent, upHint);
+    if (side.lengthSq() < 1e-4) {
+      side.set(1, 0, 0);
+    } else {
+      side.normalize();
+    }
+    // Gentle organic twist along trailing scarf tail
+    const twist = Math.sin(t * Math.PI * 1.4) * 0.35;
+    const twistedSide = side
+      .clone()
+      .multiplyScalar(Math.cos(twist))
+      .addScaledVector(upHint, Math.sin(twist))
+      .normalize();
+    const halfW = THREE.MathUtils.lerp(widthStart, widthEnd, t) * 0.5;
+
+    const left = p.clone().addScaledVector(twistedSide, halfW);
+    const right = p.clone().addScaledVector(twistedSide, -halfW);
+    positions.push(left.x, left.y, left.z, right.x, right.y, right.z);
+    uvs.push(t, 0, t, 1);
+
+    if (i < segs) {
+      const a = i * 2;
+      const b = a + 1;
+      const c = a + 2;
+      const d = a + 3;
+      indices.push(a, b, c, b, d, c);
+    }
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return new THREE.Mesh(geo, mat);
+}
+
+/**
+ * Build an anatomical LatheGeometry limb segment centered at y in [-len/2, +len/2]
+ * with natural muscle/sleeve/pant bulge contour (replaces straight cylinders!).
+ */
+export function buildSculptedLimbGeo(
+  len: number,
+  rBot: number,
+  rMid: number,
+  rTop: number,
+  bulgeT = 0.6,
+  radialSegs = 12,
+): THREE.LatheGeometry {
+  const half = len * 0.5;
+  const bulgeY = -half + len * bulgeT;
+  const pts: THREE.Vector2[] = [
+    new THREE.Vector2(0.0, -half),
+    new THREE.Vector2(rBot, -half + len * 0.04),
+    new THREE.Vector2(THREE.MathUtils.lerp(rBot, rMid, 0.58), -half + len * bulgeT * 0.45),
+    new THREE.Vector2(rMid, bulgeY),
+    new THREE.Vector2(THREE.MathUtils.lerp(rMid, rTop, 0.55), -half + len * (bulgeT + (1 - bulgeT) * 0.48)),
+    new THREE.Vector2(rTop, half - len * 0.04),
+    new THREE.Vector2(0.0, half),
+  ];
+  return new THREE.LatheGeometry(pts, radialSegs);
+}
+
+/**
  * Extrude a 2D side-profile (x = Z forward, y = Y up) centered across X width.
  */
 export function extrudeSideProfile(
@@ -195,19 +279,19 @@ export function buildSportWheel(
   const majorR = Math.max(0.12, radius - tireTube);
   const rimR = majorR - tireTube * 0.56;
 
-  // Low-profile rounded sport tire
-  const tireGeo = new THREE.TorusGeometry(majorR, tireTube, 14, 28);
+  // Low-profile rounded sport tire (optimized 12x24 budget)
+  const tireGeo = new THREE.TorusGeometry(majorR, tireTube, 12, 24);
   tireGeo.rotateY(Math.PI / 2);
   g.add(new THREE.Mesh(tireGeo, MAT.tire));
 
   // Alloy rim barrel ring
-  const barrelGeo = new THREE.CylinderGeometry(rimR + 0.012, rimR + 0.012, tireTube * 1.48, 24, 1, true);
+  const barrelGeo = new THREE.CylinderGeometry(rimR + 0.012, rimR + 0.012, tireTube * 1.48, 18, 1, true);
   barrelGeo.rotateZ(Math.PI / 2);
   g.add(new THREE.Mesh(barrelGeo, rimMat));
 
   // Optional classic whitewall stripe (Vespa)
   if (whitewall) {
-    const wwGeo = new THREE.TorusGeometry(majorR - tireTube * 0.24, tireTube * 0.22, 8, 26);
+    const wwGeo = new THREE.TorusGeometry(majorR - tireTube * 0.24, tireTube * 0.22, 8, 22);
     wwGeo.rotateY(Math.PI / 2);
     for (const side of [-1, 1]) {
       const ww = new THREE.Mesh(wwGeo, MAT.whitewall);
@@ -217,7 +301,7 @@ export function buildSportWheel(
   }
 
   // Crisp inner-lip HDR glowing neon ring
-  const ringGeo = new THREE.TorusGeometry(rimR - 0.008, tireTube * 0.17, 8, 28);
+  const ringGeo = new THREE.TorusGeometry(rimR - 0.008, tireTube * 0.17, 6, 22);
   ringGeo.rotateY(Math.PI / 2);
   for (const side of [-1, 1]) {
     const ring = new THREE.Mesh(ringGeo, glowMat);

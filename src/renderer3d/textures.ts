@@ -1046,6 +1046,96 @@ export function createBatikScarfTexture(): THREE.CanvasTexture {
   return tex;
 }
 
+/**
+ * Stylized Indonesian Scooterist face texture mapped directly across the front
+ * hemisphere patch (+Z) of Rider 4's open-face Bogo helmet.
+ */
+export function createRiderFaceTexture(): THREE.CanvasTexture {
+  const [c, ctx] = makeCanvas(256, 256);
+
+  // Warm sawo-matang base skin tone with soft cheek & forehead depth
+  const baseGrad = ctx.createRadialGradient(128, 122, 18, 128, 128, 130);
+  baseGrad.addColorStop(0, '#d8a278');
+  baseGrad.addColorStop(0.62, '#c58b62');
+  baseGrad.addColorStop(1, '#9c6844');
+  ctx.fillStyle = baseGrad;
+  ctx.fillRect(0, 0, 256, 256);
+
+  // Subtle jaw / stubble shading along lower face
+  const jawGrad = ctx.createLinearGradient(0, 152, 0, 256);
+  jawGrad.addColorStop(0, 'rgba(30, 18, 12, 0)');
+  jawGrad.addColorStop(0.65, 'rgba(42, 26, 18, 0.24)');
+  jawGrad.addColorStop(1, 'rgba(28, 16, 10, 0.36)');
+  ctx.fillStyle = jawGrad;
+  ctx.fillRect(0, 152, 256, 104);
+
+  // Confident dark eyebrows
+  ctx.strokeStyle = '#1f140d';
+  ctx.lineWidth = 8;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(64, 96);
+  ctx.quadraticCurveTo(90, 86, 112, 95);
+  ctx.moveTo(144, 95);
+  ctx.quadraticCurveTo(166, 86, 192, 96);
+  ctx.stroke();
+
+  // Sharp expressive eyes (sclera + dark iris + white specular dot)
+  for (const ex of [88, 168]) {
+    ctx.fillStyle = '#f4eee6';
+    ctx.beginPath();
+    ctx.ellipse(ex, 116, 16, 9.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#1c130d';
+    ctx.beginPath();
+    ctx.arc(ex, 116, 7.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(ex - 2.5, 113, 2.4, 0, Math.PI * 2);
+    ctx.fill();
+    // Upper lash shadow
+    ctx.strokeStyle = '#1f140d';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.ellipse(ex, 115, 16, 9.5, 0, Math.PI, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // Nose bridge highlight + nostrils shadow
+  ctx.fillStyle = 'rgba(255, 224, 196, 0.25)';
+  ctx.beginPath();
+  ctx.roundRect(121, 104, 14, 48, 7);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(84, 48, 28, 0.45)';
+  ctx.beginPath();
+  ctx.ellipse(116, 156, 6.5, 3.8, -0.2, 0, Math.PI * 2);
+  ctx.ellipse(140, 156, 6.5, 3.8, 0.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(88, 52, 32, 0.35)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(118, 161);
+  ctx.quadraticCurveTo(128, 166, 138, 161);
+  ctx.stroke();
+
+  // Subtle confident smile / calm mouth
+  ctx.strokeStyle = '#6b3a26';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(100, 186);
+  ctx.quadraticCurveTo(128, 198, 156, 184);
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(64, 34, 22, 0.28)';
+  ctx.beginPath();
+  ctx.ellipse(128, 198, 16, 4.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 export function createBarricadeStripeTexture(): THREE.CanvasTexture {
   const [c, ctx] = makeCanvas(256, 64);
   ctx.fillStyle = '#f8fafc';

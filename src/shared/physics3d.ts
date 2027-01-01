@@ -23,7 +23,7 @@ export const BIKE_SPECS: Readonly<Record<BikeType, BikeSpec>> = {
     meleePower: 80,
     maxBalance: 78,
     nosGain: 1.08,
-    color: '#e62e2d',
+    color: '#dc2626',
     accentColor: '#fbbf24',
   },
   matic: {
@@ -36,8 +36,8 @@ export const BIKE_SPECS: Readonly<Record<BikeType, BikeSpec>> = {
     meleePower: 72,
     maxBalance: 84,
     nosGain: 1.15,
-    color: '#14b8a6',
-    accentColor: '#a3e635',
+    color: '#f8fafc',
+    accentColor: '#cfa34a',
   },
   sport: {
     id: 'sport',
@@ -49,8 +49,8 @@ export const BIKE_SPECS: Readonly<Record<BikeType, BikeSpec>> = {
     meleePower: 92,
     maxBalance: 90,
     nosGain: 1.0,
-    color: '#06b6d4',
-    accentColor: '#e879f9',
+    color: '#b91c1c',
+    accentColor: '#ff6a00',
   },
   vespa: {
     id: 'vespa',
@@ -62,8 +62,8 @@ export const BIKE_SPECS: Readonly<Record<BikeType, BikeSpec>> = {
     meleePower: 96,
     maxBalance: 100,
     nosGain: 1.05,
-    color: '#eab308',
-    accentColor: '#fef3c7',
+    color: '#5c6e32',
+    accentColor: '#e2e8f0',
   },
 };
 

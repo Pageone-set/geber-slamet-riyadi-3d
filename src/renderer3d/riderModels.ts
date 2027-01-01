@@ -2,12 +2,18 @@ import * as THREE from 'three';
 import type { BikeType } from '../shared/types';
 import {
   buildCurvedTube,
+  buildFlatRibbon,
+  buildSculptedLimbGeo,
   MAT,
   orientLimbSegment,
   solveTwoBoneIK,
   type BikeAnchors,
 } from './bikeParts';
-import { createBatikScarfTexture, createRiderOutfitTexture } from './textures';
+import {
+  createBatikScarfTexture,
+  createRiderFaceTexture,
+  createRiderOutfitTexture,
+} from './textures';
 
 export interface LimbRestTransforms {
   leftArm: THREE.Euler;
@@ -67,8 +73,10 @@ function buildIKLimb(opts: {
   lowerLen: number;
   poleDir: THREE.Vector3;
   upperRadiusTop: number;
+  upperRadiusMid: number;
   upperRadiusBot: number;
   lowerRadiusTop: number;
+  lowerRadiusMid: number;
   lowerRadiusBot: number;
   upperMat: THREE.Material;
   lowerMat: THREE.Material;
@@ -93,10 +101,10 @@ function buildIKLimb(opts: {
   // Shoulder / hip ball joint
   upperGroup.add(new THREE.Mesh(new THREE.SphereGeometry(opts.upperRadiusTop * 1.04, 10, 8), opts.upperMat));
 
-  // Tapered upper limb segment
+  // Sculpted anatomical Lathe upper limb segment (muscle / sleeve / pant contour!)
   const uLen = Math.max(0.05, vUpper.length());
   const upperMesh = new THREE.Mesh(
-    new THREE.CylinderGeometry(opts.upperRadiusBot, opts.upperRadiusTop, uLen, 10),
+    buildSculptedLimbGeo(uLen, opts.upperRadiusBot, opts.upperRadiusMid, opts.upperRadiusTop, 0.58, 12),
     opts.upperMat,
   );
   orientLimbSegment(upperMesh, new THREE.Vector3(0, 0, 0), vUpper);
@@ -115,10 +123,10 @@ function buildIKLimb(opts: {
     lowerGroup.add(slider);
   }
 
-  // Tapered lower limb segment
+  // Sculpted anatomical Lathe lower limb segment
   const lLen = Math.max(0.05, vLower.length());
   const lowerMesh = new THREE.Mesh(
-    new THREE.CylinderGeometry(opts.lowerRadiusBot, opts.lowerRadiusTop, lLen, 10),
+    buildSculptedLimbGeo(lLen, opts.lowerRadiusBot, opts.lowerRadiusMid, opts.lowerRadiusTop, 0.64, 12),
     opts.lowerMat,
   );
   orientLimbSegment(lowerMesh, new THREE.Vector3(0, 0, 0), vLower);
@@ -262,21 +270,34 @@ export function buildRiderForBike(
     lens.scale.set(0.96, 1.0, 1.13);
     helmetGroup.add(lens);
 
-    // Bunched charcoal hoodie behind neck + layered denim vest collar
+    // Bunched charcoal hoodie behind neck + layered denim vest collar, lapels & frayed armholes
     const hoodRoll = new THREE.Mesh(new THREE.TorusGeometry(0.135, 0.044, 8, 16, Math.PI * 1.45), sleeveMat);
     hoodRoll.rotation.x = Math.PI / 2 + 0.3;
     hoodRoll.rotation.z = Math.PI * 0.78;
     hoodRoll.position.set(0, 0.52, -0.04);
     torsoGroup.add(hoodRoll);
-    const vestCollar = new THREE.Mesh(
-      new THREE.CapsuleGeometry(0.032, 0.19, 6, 8),
-      new THREE.MeshStandardMaterial({ color: 0x2c3e55, roughness: 0.84 }),
-    );
+    const denimMat = new THREE.MeshStandardMaterial({ color: 0x2c3e55, roughness: 0.84 });
+    const vestCollar = new THREE.Mesh(new THREE.CapsuleGeometry(0.03, 0.19, 6, 8), denimMat);
     vestCollar.rotation.z = Math.PI / 2;
     vestCollar.position.set(0, 0.48, -0.13);
     torsoGroup.add(vestCollar);
+    for (const sx of [-1, 1]) {
+      const lapel = new THREE.Mesh(new THREE.CapsuleGeometry(0.022, 0.16, 4, 6), denimMat);
+      lapel.position.set(sx * 0.085, 0.36, 0.125);
+      lapel.rotation.z = sx * 0.25;
+      torsoGroup.add(lapel);
+      const pocket = new THREE.Mesh(new THREE.CapsuleGeometry(0.024, 0.06, 4, 6), denimMat);
+      pocket.rotation.z = Math.PI / 2;
+      pocket.scale.set(1, 1, 0.45);
+      pocket.position.set(sx * 0.095, 0.29, 0.138);
+      torsoGroup.add(pocket);
+      const armTrim = new THREE.Mesh(new THREE.TorusGeometry(0.072, 0.012, 6, 12), denimMat);
+      armTrim.rotation.y = Math.PI / 2;
+      armTrim.position.set(sx * 0.205, 0.42, 0.0);
+      torsoGroup.add(armTrim);
+    }
   } else if (isMatic) {
-    // RIDER 2 — Sunmori Techwear (cyan glossy + proud dark visor + cyan ribbon + sling bag)
+    // RIDER 2 — Sunmori Techwear (cyan glossy + proud dark visor + FLAT cyan ribbons + sling bag)
     const darkVisor = new THREE.Mesh(
       new THREE.SphereGeometry(0.204, 20, 12, Math.PI * 0.17, Math.PI * 0.66, Math.PI * 0.30, Math.PI * 0.30),
       MAT.carbon,
@@ -295,7 +316,7 @@ export function buildRiderForBike(
     collar.position.set(0, 0.52, 0.01);
     torsoGroup.add(collar);
 
-    // Chunky diagonal black crossbody sling bag on back + buckle + cyan zip strip
+    // Chunky diagonal black crossbody sling bag on back + strap + chrome buckle
     torsoGroup.add(
       buildCurvedTube(
         [
@@ -323,47 +344,64 @@ export function buildRiderForBike(
     zip.position.set(-0.04, 0.27, -0.21);
     torsoGroup.add(zip);
 
-    // Dual-strand fluttering cyan ribbon off rear helmet
+    // Dual flat fluttering cyan silk ribbons off rear helmet (NOT stiff worm tubes!)
     flutterGroup = new THREE.Group();
     flutterGroup.position.set(0, 0.05, -0.19);
     const ribMat = new THREE.MeshBasicMaterial({
-      color: new THREE.Color(0x22d3ee).multiplyScalar(1.9),
+      color: new THREE.Color(0x22d3ee).multiplyScalar(1.75),
       toneMapped: false,
+      side: THREE.DoubleSide,
+    });
+    const whiteRibMat = new THREE.MeshStandardMaterial({
+      color: 0xf8fafc,
+      roughness: 0.45,
+      side: THREE.DoubleSide,
     });
     flutterGroup.add(
-      buildCurvedTube(
+      buildFlatRibbon(
         [
           [0.02, 0, 0],
-          [0.06, -0.04, -0.28],
-          [-0.04, -0.1, -0.62],
-          [0.04, -0.06, -0.92],
+          [0.06, -0.03, -0.28],
+          [-0.04, -0.09, -0.6],
+          [0.04, -0.05, -0.9],
         ],
-        0.02,
+        0.055,
+        0.032,
         ribMat,
-        12,
-        6,
       ),
     );
     flutterGroup.add(
-      buildCurvedTube(
+      buildFlatRibbon(
         [
           [-0.03, -0.02, 0],
-          [-0.06, -0.08, -0.22],
-          [0.03, -0.14, -0.52],
+          [-0.06, -0.07, -0.22],
+          [0.03, -0.13, -0.52],
         ],
-        0.013,
-        MAT.plate,
-        10,
-        6,
+        0.042,
+        0.022,
+        whiteRibMat,
       ),
     );
     helmetGroup.add(flutterGroup);
   } else if (isVespa) {
-    // RIDER 4 — Scooterist Bogo Solo (espresso Bogo + aviator goggles + Indonesian face + Batik scarf)
-    const face = new THREE.Mesh(new THREE.SphereGeometry(0.14, 14, 12), skinMat);
-    face.scale.set(0.86, 0.94, 0.92);
-    face.position.set(0, -0.055, 0.06);
-    helmetGroup.add(face);
+    // RIDER 4 — Scooterist Bogo Solo (espresso Bogo + aviator goggles + Indonesian face + FLAT Batik scarf!)
+    const headBase = new THREE.Mesh(new THREE.SphereGeometry(0.145, 14, 12), skinMat);
+    headBase.scale.set(0.84, 0.94, 0.88);
+    headBase.position.set(0, -0.045, 0.055);
+    helmetGroup.add(headBase);
+
+    // Dedicated front face hemisphere mapped cleanly with createRiderFaceTexture() dead-on +Z!
+    const faceTex = createRiderFaceTexture();
+    const faceMat = new THREE.MeshStandardMaterial({ map: faceTex, roughness: 0.62 });
+    const facePatch = new THREE.Mesh(
+      new THREE.SphereGeometry(0.15, 16, 12, Math.PI * 0.22, Math.PI * 0.56, Math.PI * 0.24, Math.PI * 0.54),
+      faceMat,
+    );
+    facePatch.scale.set(0.84, 0.94, 0.92);
+    facePatch.position.set(0, -0.045, 0.062);
+    helmetGroup.add(facePatch);
+
+    // Bogo stitched cheek pads & rim beading
     const bogoTrim = new THREE.Mesh(
       new THREE.TorusGeometry(0.192, 0.016, 6, 22),
       new THREE.MeshStandardMaterial({ color: 0x26170e, roughness: 0.72 }),
@@ -386,46 +424,73 @@ export function buildRiderForBike(
       helmetGroup.add(lens);
     }
 
-    // Olive parka folded collar + Solo Batik neckerchief & fluttering scarf tails!
+    // Olive military parka: folded collar, 4 3D flap pockets, storm placket & shoulder tabs!
     const parkaCollar = new THREE.Mesh(new THREE.TorusGeometry(0.128, 0.032, 8, 16), sleeveMat);
     parkaCollar.rotation.x = Math.PI / 2 + 0.18;
     parkaCollar.position.set(0, 0.5, 0.0);
     torsoGroup.add(parkaCollar);
+    const placket = new THREE.Mesh(new THREE.CapsuleGeometry(0.018, 0.42, 4, 6), sleeveMat);
+    placket.scale.set(1.1, 1.0, 0.42);
+    placket.position.set(0, 0.26, 0.135);
+    torsoGroup.add(placket);
+    for (const sx of [-1, 1]) {
+      const tab = new THREE.Mesh(new THREE.CapsuleGeometry(0.016, 0.08, 4, 6), sleeveMat);
+      tab.rotation.z = Math.PI / 2;
+      tab.position.set(sx * 0.14, 0.48, 0.0);
+      torsoGroup.add(tab);
+      for (const py of [0.32, 0.14]) {
+        const pkt = new THREE.Mesh(new THREE.CapsuleGeometry(0.026, 0.045, 4, 6), sleeveMat);
+        pkt.rotation.z = Math.PI / 2;
+        pkt.scale.set(1, 1, 0.45);
+        pkt.position.set(sx * 0.095, py, 0.13);
+        torsoGroup.add(pkt);
+      }
+    }
 
+    // Draped Solo Batik triangular neckerchief bib on chest + FLAT fluttering ribbon tails!
     const batikTex = createBatikScarfTexture();
-    const scarfMat = new THREE.MeshStandardMaterial({ map: batikTex, roughness: 0.76 });
-    const wrap = new THREE.Mesh(new THREE.TorusGeometry(0.126, 0.038, 8, 18), scarfMat);
-    wrap.rotation.x = Math.PI / 2 + 0.16;
-    wrap.position.set(0, 0.54, 0.01);
+    const scarfMat = new THREE.MeshStandardMaterial({
+      map: batikTex,
+      roughness: 0.78,
+      side: THREE.DoubleSide,
+    });
+    const wrap = new THREE.Mesh(new THREE.TorusGeometry(0.118, 0.034, 8, 16), scarfMat);
+    wrap.rotation.x = Math.PI / 2 + 0.18;
+    wrap.position.set(0, 0.525, 0.01);
     torsoGroup.add(wrap);
 
+    const bibGeo = new THREE.ConeGeometry(0.11, 0.16, 3);
+    bibGeo.rotateX(Math.PI);
+    bibGeo.scale(1.15, 1.0, 0.28);
+    const bib = new THREE.Mesh(bibGeo, scarfMat);
+    bib.position.set(0, 0.44, 0.125);
+    torsoGroup.add(bib);
+
     flutterGroup = new THREE.Group();
-    flutterGroup.position.set(0, 0.54, -0.11);
+    flutterGroup.position.set(0, 0.52, -0.1);
     flutterGroup.add(
-      buildCurvedTube(
+      buildFlatRibbon(
         [
-          [0.035, 0, 0],
+          [0.03, 0, 0],
           [0.08, -0.04, -0.26],
-          [-0.02, -0.11, -0.58],
-          [0.06, -0.06, -0.84],
+          [-0.02, -0.1, -0.56],
+          [0.05, -0.06, -0.82],
         ],
-        0.04,
+        0.095,
+        0.065,
         scarfMat,
-        12,
-        8,
       ),
     );
     flutterGroup.add(
-      buildCurvedTube(
+      buildFlatRibbon(
         [
-          [-0.045, -0.02, -0.01],
-          [-0.08, -0.08, -0.26],
-          [0.02, -0.15, -0.54],
+          [-0.04, -0.02, -0.01],
+          [-0.08, -0.08, -0.24],
+          [0.02, -0.14, -0.52],
         ],
-        0.028,
+        0.072,
+        0.048,
         scarfMat,
-        10,
-        8,
       ),
     );
     torsoGroup.add(flutterGroup);
@@ -502,16 +567,20 @@ export function buildRiderForBike(
     return hg;
   };
 
+  // Per-character anatomical limb contour tuning
+  const armBulge = isMatic ? 1.18 : isSport ? 1.06 : 1.0;
   const leftArmIK = buildIKLimb({
     rootPos: new THREE.Vector3(0.2, 0.44, 0.0),
     targetPos: leftGripLocal,
     upperLen: 0.31,
     lowerLen: 0.3,
     poleDir: new THREE.Vector3(anchors.elbowOutX, -0.14, -0.12),
-    upperRadiusTop: 0.062,
-    upperRadiusBot: 0.052,
-    lowerRadiusTop: 0.05,
-    lowerRadiusBot: 0.04,
+    upperRadiusTop: 0.062 * armBulge,
+    upperRadiusMid: 0.068 * armBulge,
+    upperRadiusBot: 0.05 * armBulge,
+    lowerRadiusTop: 0.052 * armBulge,
+    lowerRadiusMid: 0.056 * armBulge,
+    lowerRadiusBot: 0.038,
     upperMat: upperArmMat,
     lowerMat: forearmMat,
     jointMat: bikeType === 'bebek' ? MAT.carbon : forearmMat,
@@ -525,10 +594,12 @@ export function buildRiderForBike(
     upperLen: 0.31,
     lowerLen: 0.3,
     poleDir: new THREE.Vector3(-anchors.elbowOutX, -0.14, -0.12),
-    upperRadiusTop: 0.062,
-    upperRadiusBot: 0.052,
-    lowerRadiusTop: 0.05,
-    lowerRadiusBot: 0.04,
+    upperRadiusTop: 0.062 * armBulge,
+    upperRadiusMid: 0.068 * armBulge,
+    upperRadiusBot: 0.05 * armBulge,
+    lowerRadiusTop: 0.052 * armBulge,
+    lowerRadiusMid: 0.056 * armBulge,
+    lowerRadiusBot: 0.038,
     upperMat: upperArmMat,
     lowerMat: forearmMat,
     jointMat: bikeType === 'bebek' ? MAT.carbon : forearmMat,
@@ -537,37 +608,63 @@ export function buildRiderForBike(
   torsoGroup.add(rightArmIK.upperGroup);
 
   // -------------------------------------------------------------------------
-  // Analytic 2-Bone IK Legs (hip → knee → ankle boot locked squarely on footpeg!)
+  // Analytic 2-Bone IK Legs (hip → knee → ankle boot/sneaker locked squarely on footpeg!)
   // -------------------------------------------------------------------------
+  const denimCuffMat = new THREE.MeshStandardMaterial({ color: 0x607fa8, roughness: 0.8 });
   const buildBootDecorator = () => (tip: THREE.Vector3) => {
     const bg = new THREE.Group();
     bg.position.copy(tip);
-    const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.054, 0.06, 0.085, 10), bootMat);
-    cuff.position.set(0, 0.04, -0.01);
+    if (isVespa) {
+      // Cuffed blue denim turn-up + canvas sneaker with white rubber toe-cap!
+      const turnup = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.056, 0.04, 10), denimCuffMat);
+      turnup.position.set(0, 0.088, -0.005);
+      bg.add(turnup);
+    }
+    const cuff = new THREE.Mesh(
+      new THREE.CylinderGeometry(bikeType === 'bebek' ? 0.058 : 0.052, 0.058, bikeType === 'bebek' ? 0.13 : 0.08, 10),
+      bootMat,
+    );
+    cuff.position.set(0, bikeType === 'bebek' ? 0.06 : 0.036, -0.01);
     bg.add(cuff);
-    const foot = new THREE.Mesh(new THREE.CapsuleGeometry(0.052, 0.13, 6, 8), bootMat);
+    if (bikeType === 'bebek') {
+      // Racing boot white shin guard plate
+      const guard = new THREE.Mesh(new THREE.CapsuleGeometry(0.028, 0.08, 4, 6), MAT.plate);
+      guard.position.set(0, 0.08, 0.042);
+      bg.add(guard);
+    }
+    const foot = new THREE.Mesh(new THREE.CapsuleGeometry(0.05, 0.13, 6, 8), bootMat);
     foot.rotation.x = Math.PI / 2;
     foot.scale.set(0.95, 0.78, 1.0);
     foot.position.set(0, 0.015, 0.06);
     bg.add(foot);
-    const sole = new THREE.Mesh(new THREE.CapsuleGeometry(0.05, 0.14, 6, 8), soleMat);
+    if (isVespa) {
+      // Classic canvas sneaker white rubber toe cap
+      const toeCap = new THREE.Mesh(new THREE.SphereGeometry(0.046, 8, 8), MAT.plate);
+      toeCap.scale.set(0.95, 0.62, 0.85);
+      toeCap.position.set(0, 0.012, 0.13);
+      bg.add(toeCap);
+    }
+    const sole = new THREE.Mesh(new THREE.CapsuleGeometry(0.048, 0.14, 6, 8), soleMat);
     sole.rotation.x = Math.PI / 2;
-    sole.scale.set(0.98, 0.32, 1.0);
+    sole.scale.set(isMatic ? 1.06 : 0.98, isMatic ? 0.44 : 0.32, 1.0);
     sole.position.set(0, -0.015, 0.06);
     bg.add(sole);
     return bg;
   };
 
+  const legBulge = isSport ? 1.08 : 1.0;
   const leftLegIK = buildIKLimb({
     rootPos: new THREE.Vector3(0.15, seatV.y + 0.05, seatV.z + 0.02),
     targetPos: new THREE.Vector3(anchors.leftPegPos[0], anchors.leftPegPos[1] + 0.04, anchors.leftPegPos[2]),
     upperLen: 0.4,
     lowerLen: 0.38,
     poleDir: new THREE.Vector3(anchors.kneeOutX, 0.18, 0.9),
-    upperRadiusTop: 0.084,
-    upperRadiusBot: 0.066,
+    upperRadiusTop: 0.084 * legBulge,
+    upperRadiusMid: 0.088 * legBulge,
+    upperRadiusBot: 0.064,
     lowerRadiusTop: 0.064,
-    lowerRadiusBot: 0.05,
+    lowerRadiusMid: 0.068,
+    lowerRadiusBot: 0.048,
     upperMat: pantsMat,
     lowerMat: pantsMat,
     jointMat: bikeType === 'bebek' ? MAT.carbon : pantsMat,
@@ -582,10 +679,12 @@ export function buildRiderForBike(
     upperLen: 0.4,
     lowerLen: 0.38,
     poleDir: new THREE.Vector3(-anchors.kneeOutX, 0.18, 0.9),
-    upperRadiusTop: 0.084,
-    upperRadiusBot: 0.066,
+    upperRadiusTop: 0.084 * legBulge,
+    upperRadiusMid: 0.088 * legBulge,
+    upperRadiusBot: 0.064,
     lowerRadiusTop: 0.064,
-    lowerRadiusBot: 0.05,
+    lowerRadiusMid: 0.068,
+    lowerRadiusBot: 0.048,
     upperMat: pantsMat,
     lowerMat: pantsMat,
     jointMat: bikeType === 'bebek' ? MAT.carbon : pantsMat,
